@@ -141,7 +141,8 @@ harmony_cluster = function(root.dir, data.file, out.dir,
                        sep="/")
               px = DotPlot(athaliana, features=genes.plot) + 
                   ggtitle(dxf)
-               ggsave(dot_fname, px, width=10, height=4)
+               ggsave(dot_fname, px, width=16, height=8)
+               #ggsave(dot_fname, px, width=10, height=4)
            }
         }
     }

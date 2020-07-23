@@ -8,8 +8,8 @@ source("data_utils.R")
 source("qc_utils.R")
 source("plot_utils.R")
 
-combined_umap = function(athaliana, out.dir, reduce_by="pca",
-                        dims=1:30, img.option="png"){
+combined_umap = function(athaliana, out.dir, reduce_by,
+                         dims, img.option="png"){
     #
     athaliana = cluster_umap_seurat(athaliana, reduce_by, 0.5, dims)
     #
@@ -31,8 +31,8 @@ combined_umap = function(athaliana, out.dir, reduce_by="pca",
 }
 
 
-combined_tsne = function(athaliana, out.dir, reduce_by="pca", 
-             dims=1:30, img.option="png"){
+combined_tsne = function(athaliana, out.dir, reduce_by, 
+                         dims, img.option="png"){
     #
     athaliana = cluster_tsne_seurat(athaliana, reduce_by, 0.5, dims)
     #
@@ -56,7 +56,7 @@ combined_tsne = function(athaliana, out.dir, reduce_by="pca",
 
 beer_cluster = function(root.dir, data.file, out.dir, 
                         qc.flag, vis.option, img.option,
-                        inc_list_file, exec_list_file,
+                        test.option, inc_list_file, exec_list_file,
                         gen_markers, dot_markers_file){
     data.df = read.csv(data.file, header=TRUE, stringsAsFactors=FALSE)
     print(head(data.df))
@@ -81,14 +81,14 @@ beer_cluster = function(root.dir, data.file, out.dir,
 
     if(vis.option == "umap"){
         athaliana.integrated = combined_umap(athaliana.integrated, out.dir,
-                         "pca", 1:30, img.option)
+                                             "pca", (beer.obj)$select, img.option)
     }
     if(vis.option == "tsne"){
         athaliana.integrated = combined_tsne(athaliana.integrated, out.dir, 
-                         "pca", 1:30, img.option)
+                                             "pca", (beer.obj)$select, img.option)
     }
     if(gen_markers) {
-        mkdf = FindAllMarkers(athaliana.integrated)
+        mkdf = FindAllMarkers(athaliana.integrated, test.use=test.option)
         write.table(mkdf, paste(out.dir, paste(vis.option, "-beer-markers.tsv", 
                                 sep=""),
                     sep="/"), 
@@ -132,6 +132,7 @@ p <- add_argument(p, "out_dir", help="Output directory", type="character")
 p <- add_argument(p, "--qc", help="Flag to indicate to preform qc", short='-q', default=TRUE)
 p <- add_argument(p, "--vis", help="Visualization option should be tsne/umap ", short='-v', default='umap')
 p <- add_argument(p, "--img", help="Output image option should be one png/pdf ", short='-g', default='png')
+p <- add_argument(p, "--test", help="Output image option should be one wilcox/roc ", short='-t', default='roc')
 p <- add_argument(p, "--exc [glist]", help="File containing list of inc. genes (default:None)", short='-e', default=NULL)
 p <- add_argument(p, "--inc [glist]", help="File containing list of exc. genes (default:None)", short='-i', default=NULL)
 p <- add_argument(p, "--gen_markers", help="Flag to indicate to genreate all markers", short='-m', default=FALSE)
@@ -144,7 +145,7 @@ if((argv$vis == "tsne" || argv$vis == "umap") &&
    (argv$img == "png" || argv$img == "pdf")) {
          beer_cluster(argv$root_dir, argv$data_file_csv,
                 argv$out_dir, argv$qc, argv$vis, argv$img, 
-                argv$inc, argv$exec, 
+                argv$test, argv$inc, argv$exec, 
                 argv$gen_markers, argv$dot_markers)
     
 } else {
