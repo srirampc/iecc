@@ -1,7 +1,8 @@
-library(scater, quietly=T)
-library(DropletUtils, quietly=T)
-library(Seurat, quietly=T)
-library(ggplot2, quietly=T)
+shhh <- suppressPackageStartupMessages # It's a library, so shhh!
+shhh(library(scater, quietly=T))
+shhh(library(DropletUtils, quietly=T))
+shhh(library(Seurat, quietly=T))
+shhh(library(ggplot2, quietly=T))
 
 mcg_cell_filter = function(dfx, print=T){
     per.cell = perCellQCMetrics(dfx, 

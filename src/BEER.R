@@ -34,9 +34,10 @@
 
 print('Welcome to BEER (v0.1.7)!')
 
-library(Seurat)
-library(sva)
-library(limma)
+shhh <- suppressPackageStartupMessages # It's a library, so shhh!
+shhh(library(Seurat))
+shhh(library(sva))
+shhh(library(limma))
 
 ############################################################################################
 ############################################################################################

@@ -1,10 +1,22 @@
 
-library(Seurat, quietly=TRUE)
-library(harmony, quietly=TRUE)
-library(stringr, quietly=TRUE)
+shhh <- suppressPackageStartupMessages # It's a library, so shhh!
+shhh(library(Seurat, quietly=TRUE))
+shhh(library(harmony, quietly=TRUE))
+shhh(library(stringr, quietly=TRUE))
+shhh(library(future))
+shhh(library(future.apply))
+
+du_lapply =  function(X, FUN, ...) {
+    if (nbrOfWorkers() == 1){
+        lapply(X, FUN, ...)
+    } else {
+	    cat("Run in parallel \n")
+        future_lapply(X, FUN, ...)
+    }
+}
 
 load_10X_matrices = function(base.dir, dir.paths, data.names) {
-    mat10x.list = lapply(1:length(dir.paths),
+    mat10x.list = du_lapply(1:length(dir.paths),
         function(i){
             mtx = Read10X(paste(base.dir, dir.paths[i], sep=""))
             mtx
@@ -15,7 +27,7 @@ load_10X_matrices = function(base.dir, dir.paths, data.names) {
     common.gene.names = rownames(mat10x.list[[1]])
     for(i in 2:length(mat10x.list)){
          common.gene.names = intersect(common.gene.names,
-         rownames(mat10x.list[[i]]))
+                                       rownames(mat10x.list[[i]]))
     }
 
     for(i in 1:length(mat10x.list)){
@@ -26,7 +38,7 @@ load_10X_matrices = function(base.dir, dir.paths, data.names) {
 }
 
 load_10X_matrices_union = function(base.dir, dir.paths, data.names) {
-    mat10x.list = lapply(1:length(dir.paths),
+    mat10x.list = du_lapply(1:length(dir.paths),
         function(i){
             mtx = Read10X(paste(base.dir, dir.paths[i], sep=""))
             mtx
@@ -60,7 +72,7 @@ load_10X_seurat_objects = function(base.dir, dir.paths, data.names,
                                     min.feats=200, nfeats=2000) {
     mat10x.list = load_10X_matrices(base.dir, dir.paths, data.names)
 
-    mat10X.sobjects = lapply(1:length(mat10x.list),
+    mat10X.sobjects = du_lapply(1:length(mat10x.list),
         function(i){
             sobj = CreateSeuratObject(counts = mat10x.list[[i]],
                 project = data.names[i],
@@ -168,7 +180,7 @@ cluster_tsne_seurat = function(data.obj, reduce_by, resolution=0.5, dims=1:20){
 
 qcload_10X_matrices = function(base.dir, dir.paths, data.names, qc.function,
                                inc_list_file, exc_list_file) {
-    mat10x.list = lapply(1:length(dir.paths),
+    mat10x.list = du_lapply(1:length(dir.paths),
         function(i){
             # dfx = qc_normalize(paste(base.dir, dir.paths[i], sep="/"))
             # ctmtx = counts(dfx)
@@ -201,7 +213,7 @@ qcload_10X_matrices = function(base.dir, dir.paths, data.names, qc.function,
 
 qcload_10X_matrices_union = function(base.dir, dir.paths, data.names, qc.function,
                                      inc_list_file, exc_list_file) {
-    mat10x.list = lapply(1:length(dir.paths),
+    mat10x.list = du_lapply(1:length(dir.paths),
         function(i){
             # dfx = qc_normalize(paste(base.dir, dir.paths[i], sep="/"))
             # ctmtx = counts(dfx)
@@ -245,7 +257,7 @@ qcload_10X_seurat_objects = function(base.dir, dir.paths, data.names,
                                      dim.name="dataset", nfeats=2000,
 		                     min.cells = 2, min.feats=200) {
 
-    mat10X.sobjects = lapply(1:length(dir.paths),
+    mat10X.sobjects = du_lapply(1:length(dir.paths),
         function(i){
             cat("Loading ", dir.paths[i], "...\n")
             cmatx = qc.function(paste(base.dir, dir.paths[i], sep="/"),

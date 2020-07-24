@@ -1,8 +1,10 @@
-library(argparser, quietly=TRUE)
-library(Seurat, quietly=TRUE)
-library(cowplot, quietly=TRUE)
-library(ggplot2, quietly=TRUE)
-library(sva, quietly=TRUE)
+shhh <- suppressPackageStartupMessages # It's a library, so shhh!
+shhh(library(argparser, quietly=TRUE))
+shhh(library(Seurat, quietly=TRUE))
+shhh(library(cowplot, quietly=TRUE))
+shhh(library(ggplot2, quietly=TRUE))
+shhh(library(sva, quietly=TRUE))
+shhh(library(future))
 source("BEER.R")
 source("data_utils.R")
 source("qc_utils.R")
@@ -53,11 +55,10 @@ combined_tsne = function(athaliana, out.dir, reduce_by,
     athaliana
 }
 
-
-beer_cluster = function(root.dir, data.file, out.dir, 
+beer_integrate = function(root.dir, data.file, out.dir, 
                         qc.flag, vis.option, img.option,
-                        test.option, inc_list_file, exec_list_file,
-                        gen_markers, dot_markers_file){
+                        test.option, save.option,
+			inc_list_file, exec_list_file){
     data.df = read.csv(data.file, header=TRUE, stringsAsFactors=FALSE)
     print(head(data.df))
     expt.dir.paths = data.df[,'dir.paths']
@@ -75,6 +76,8 @@ beer_cluster = function(root.dir, data.file, out.dir,
     clst = combined_expr_matrix(athaliana.mlist, short.names)
     athaliana.combmat = clst[[1]]
     athaliana.batch_names = clst[[2]]
+    if(save.option)
+        save(clst, file=paste(out.dir, "/", "BEER-pre-matrix.Rdata", sep=""))
     beer.obj = BEER(athaliana.combmat, athaliana.batch_names)
     athaliana.integrated = beer.obj$seurat
     athaliana.integrated@meta.data["dataset"] = athaliana.batch_names
@@ -87,6 +90,34 @@ beer_cluster = function(root.dir, data.file, out.dir,
         athaliana.integrated = combined_tsne(athaliana.integrated, out.dir, 
                                              "pca", (beer.obj)$select, img.option)
     }
+
+    if(save.option) {
+        save(beer.obj, file=paste(out.dir, "/", "BEER-object.Rdata", sep=""))
+        save(athaliana.integrated, 
+            file=paste(out.dir, "/", "BEER-integ-Seurat.Rdata", sep=""))
+    }
+    athalina.integrated
+}
+
+beer_cluster = function(root.dir, data.file, out.dir, 
+                        qc.flag, vis.option, img.option,
+                        test.option, save.option,
+			inc_list_file, exec_list_file,
+                        robject_file, gen_markers, dot_markers_file){
+    options(future.globals.maxSize=2048*1024^2)
+    plan("multiprocess", workers = 28)
+
+
+    athaliana.integrated = if(load_object == "None"){
+            load(robject_file)
+            athaliana.integrated
+        } else {
+	    beer_integrate(root.dir, data.file, out.dir, 
+                        qc.flag, vis.option, img.option,
+                        test.option, save.option,
+                        inc_list_file, exec_list_file)
+	}
+
     if(gen_markers) {
         mkdf = FindAllMarkers(athaliana.integrated, test.use=test.option)
         write.table(mkdf, paste(out.dir, paste(vis.option, "-beer-markers.tsv", 
@@ -94,6 +125,7 @@ beer_cluster = function(root.dir, data.file, out.dir,
                     sep="/"), 
                     row.names=FALSE, sep="\t")
     }
+
 
     if(!is.na(dot_markers_file)){
         mdf = read.table(dot_markers_file, stringsAsFactors=F, sep="\t")
@@ -130,9 +162,11 @@ p <- add_argument(p, "data_file_csv",
                   type="character")
 p <- add_argument(p, "out_dir", help="Output directory", type="character")
 p <- add_argument(p, "--qc", help="Flag to indicate to preform qc", short='-q', default=TRUE)
-p <- add_argument(p, "--vis", help="Visualization option should be tsne/umap ", short='-v', default='umap')
+p <- add_argument(p, "--vis", help="Visualization option should be tsne/umap /none", short='-v', default='umap')
 p <- add_argument(p, "--img", help="Output image option should be one png/pdf ", short='-g', default='png')
 p <- add_argument(p, "--test", help="Output image option should be one wilcox/roc ", short='-t', default='roc')
+p <- add_argument(p, "--save", help="Save Intermediate Objects", short='-s', default=FALSE)
+p <- add_argument(p, "--load", help="Load Objects from File", short='-l', default="None")
 p <- add_argument(p, "--exc [glist]", help="File containing list of inc. genes (default:None)", short='-e', default=NULL)
 p <- add_argument(p, "--inc [glist]", help="File containing list of exc. genes (default:None)", short='-i', default=NULL)
 p <- add_argument(p, "--gen_markers", help="Flag to indicate to genreate all markers", short='-m', default=FALSE)
@@ -145,8 +179,9 @@ if((argv$vis == "tsne" || argv$vis == "umap") &&
    (argv$img == "png" || argv$img == "pdf")) {
          beer_cluster(argv$root_dir, argv$data_file_csv,
                 argv$out_dir, argv$qc, argv$vis, argv$img, 
-                argv$test, argv$inc, argv$exec, 
-                argv$gen_markers, argv$dot_markers)
+                argv$test, argv$save, argv$inc, argv$exec, 
+		argv$load,
+		argv$gen_markers, argv$dot_markers)
     
 } else {
     print("Invalid image/visualization option.")
