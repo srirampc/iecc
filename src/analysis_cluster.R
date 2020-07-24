@@ -2,6 +2,18 @@ library(argparser, quietly=TRUE)
 library(tidyr)
 library(dplyr)
 
+order_rows = function(otx){
+    if("p_val_adj" %in% colnames(otx)){
+       otx[order(otx$p_val_adj), ] 
+    } else {
+      if("myAUC" %in% colnames(otx)){
+         otx[order(otx$myAUC, decreasing = T), ] 
+      } else {
+          NULL
+      }
+    }
+}
+
 union_markers_analysis_top2 <- function(known_mg_file, predict_mg_file, out_file) {
     vx = read.table(known_mg_file, header=T, stringsAsFactors=F)
     tx = read.table(predict_mg_file, header=T, stringsAsFactors=F)
@@ -20,7 +32,7 @@ union_markers_analysis_top2 <- function(known_mg_file, predict_mg_file, out_file
         function(x, y){
             vxgenes = vx[vx$Type == x, "Gene"] ; 
             tx2 = tx[tx$cluster == y,] 
-            tx2 = tx2[order(tx2$p_val_adj), ]; 
+            tx2 = order_rows(tx2) #tx2[order(tx2$p_val_adj), ]; 
             maxl = min(500, nrow(tx2));  
             cxgenes = tx2[1:maxl, "gene"];
             common_genes = intersect(vxgenes, cxgenes)
@@ -31,12 +43,12 @@ union_markers_analysis_top2 <- function(known_mg_file, predict_mg_file, out_file
             vxgenes = vx[vx$Type == x, "Gene"];
             
             ty = tx[tx$cluster == y,] 
-            ty = ty[order(ty$p_val_adj), ]; 
+            ty = order_rows(ty) #ty[order(ty$p_val_adj), ]; 
             maxly = min(500, nrow(ty));  
             cxgenesy = ty[1:maxly, "gene"];
             
             tz = tx[tx$cluster == z,] 
-            tz = tz[order(tz$p_val_adj), ]; 
+            tz = order_rows(tz) # tz[order(tz$p_val_adj), ]; 
             maxlz = min(500, nrow(tz));  
             cxgenesz = tz[1:maxlz, "gene"];
             
@@ -96,7 +108,7 @@ max_markers_analysis <- function(known_mg_file, predict_mg_file, out_file) {
         function(x, y){
             vxgenes = vx[vx$Type == x, "Gene"] ; 
             tx2 = tx[tx$cluster == y,] 
-            tx2 = tx2[order(tx2$p_val_adj), ]; 
+            tx2 = order_rows(tx2) #tx2[order(tx2$p_val_adj), ]; 
             maxl = min(500, nrow(tx2));  
             cxgenes = tx2[1:maxl, "gene"];
             common_genes = intersect(vxgenes, cxgenes)
