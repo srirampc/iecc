@@ -1,9 +1,7 @@
 source("markers_utils.R")
 
 main <- function(known_mg_file, predict_mg_file, out_file) {
-   bdf1 = top_max_cluster(known_mg_file, predict_mg_file)
-   bdf2 = top2_max_clusters(known_mg_file, predict_mg_file)
-   bdf = bdf1 %>% inner_join(bdf2)
+   bdf = top1_top2_clusters(known_mg_file, predict_mg_file)
    head(bdf)
    write.table(as.data.frame(bdf),  out_file, sep="\t", row.names=F)
 }

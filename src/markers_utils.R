@@ -59,10 +59,15 @@ top2_max_clusters <- function(known_mg_file, predict_mg_file, nmax=500) {
 
     cluster_name = function(x, y){
         ncx = length(x)
-	paste(sapply(1:ncx, function(i){ 
-        	           paste(as.character(x[i]),  as.character(y[i]), sep=",")
-                       }), 
-              collapse=";")
+	rpairs =  sapply(1:ncx, 
+            function(i){ 
+                if(x[i] < y[i]){
+                    paste(as.character(x[i]),  as.character(y[i]), sep=",")
+		} else {
+                    paste(as.character(y[i]),  as.character(x[i]), sep=",")
+                }
+        }) 
+	paste(unique(rpairs), collapse=";")
     }
      
     adf = crossing(data.frame(Type=vxnames), 
@@ -79,7 +84,7 @@ top2_max_clusters <- function(known_mg_file, predict_mg_file, nmax=500) {
                T2KnwonMarkersSize = max(TypeSize),
                T2MaxMarkerGenes = max(CommonGenes),
                T2NoClusters = length(
-                  which(CommonGenes == max(CommonGenes))),
+                  which(CommonGenes == max(CommonGenes)))/2,
                # MaxClusters1 = paste(
                #   Cluster1[which(CommonGenes == max(CommonGenes))], 
                #   collapse = ", "),
@@ -141,14 +146,22 @@ top_max_cluster <- function(known_mg_file, predict_mg_file, nmax=500) {
     bdf = adf %>% group_by(Type) %>%
             summarize(
                KnownMarkersSize = max(TypeSize),
-               TopMaxMarkerGenes = max(CommonGenes),
-               TopMaxClusters = paste(
+               T1MaxMarkerGenes = max(CommonGenes),
+               T1Clusters = paste(
                   Cluster[which(CommonGenes == max(CommonGenes))], 
                   collapse = ","),
-               NoClusterGenes = paste(
+               T1NoClusters = length(
+                  Cluster[which(CommonGenes == max(CommonGenes))]), 
+               T1ClusterNoGenes = paste(
                   ClusterSize[which(CommonGenes == max(CommonGenes))], 
                   collapse = ",")
              )
     bdf 
 }
 
+
+top1_top2_clusters = function(known_mg_file, predict_mg_file, nmax=500) {
+   bdf1 = top_max_cluster(known_mg_file, predict_mg_file, nmax)
+   bdf2 = top2_max_clusters(known_mg_file, predict_mg_file, nmax)
+   bdf1 %>% inner_join(bdf2)
+}

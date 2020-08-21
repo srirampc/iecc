@@ -325,8 +325,8 @@ CORMETHOD='spearman'
         ########################
         
         ######################## 
-        print('ROUND:')
-        print(I)
+        #print('ROUND:')
+        #print(I)
         I=I+1
         }       
         
@@ -392,7 +392,7 @@ CORMETHOD='spearman'
         ALL_PV=c(ALL_PV, this_pv) 
         ALL_LCOR=c(ALL_LCOR, this_cor2)
         ALL_LPV=c(ALL_LPV, this_pv2) 
-        print(THIS_DR)
+        # print(THIS_DR)
         
         THIS_DR=THIS_DR+1}
     
@@ -438,12 +438,12 @@ BEER <- function(DATA, BATCH,  GNUM=30, PCNUM=50, GN=2000, CPU=4, COMBAT=TRUE, p
     N=N
     print_step=print_step
     
-    print('Group number (GNUM) is:')
-    print(GNUM)
-    print('Varible gene number (GN) of each batch is:')
-    print(GN)
-    print('ROUND is:')
-    print(ROUND)
+    #print('Group number (GNUM) is:')
+    #print(GNUM)
+    #print('Varible gene number (GN) of each batch is:')
+    #print(GN)
+    #print('ROUND is:')
+    #print(ROUND)
     
     VARG=c()
     i=1
@@ -631,8 +631,8 @@ ReBEER <- function(mybeer,  GNUM=30, PCNUM=50,  CPU=4, print_step=10, SEED=123, 
     print(GNUM)
     print('Total varible gene number is:')
     print(length(VariableFeatures(object = pbmc)))
-    print('ROUND is:')
-    print(ROUND)
+    #print('ROUND is:')
+    #print(ROUND)
     ########
     if(!is.null(RMG)){
         print('Total removed gene number is:')
