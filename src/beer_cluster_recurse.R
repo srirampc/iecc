@@ -202,7 +202,8 @@ ambiguous_cluster_two = function(bdf){
 beer_cluster_loop = function(clst, athaliana.integrated, subset_list,
  			     ambig_function, known_mg_file, ncells, out.dir,
                              vis.option, img.option, test.option,
-                             save.option, markers_file, dot_markers_file){
+                             save.option, save.prefix,
+                             markers_file, dot_markers_file){
     
     for(nround in 2:11) { 
         cat("Running round ...", nround, "\n")
@@ -221,31 +222,34 @@ beer_cluster_loop = function(clst, athaliana.integrated, subset_list,
 
         if(vis.option == "umap"){
             athaliana.integrated = combined_umap(athaliana.integrated, out.dir,
-                                             "pca", (beer.obj)$select, img.option,
-                                          as.character(nround))
+                                          "pca", (beer.obj)$select, img.option,
+                                          paste(save.prefix, 
+                                                as.character(nround), sep=""))
         }
         if(vis.option == "tsne"){
             athaliana.integrated = combined_tsne(athaliana.integrated, out.dir, 
                                              "pca", (beer.obj)$select, img.option,
-                                          as.character(nround))
+                                          paste(save.prefix, 
+                                                as.character(nround), sep=""))
         }
 
         clst = list(athaliana.sub_matrix, athaliana.sub_bnames)
         if(save.option) {
             save(clst, beer.obj, athaliana.integrated, 
-                 file=paste(out.dir, "/", "BEER-processing", nround, ".Rdata", sep=""))
+                 file=paste(out.dir, "/", "BEER-processing-", save.prefix,
+                            nround, ".Rdata", sep=""))
         }
 
-        all_markers_file = paste(out.dir, paste(vis.option, "-beer-markers", 
-                         nround, ".tsv", sep=""),
-                                   sep="/")
+        all_markers_file = paste(out.dir, paste(vis.option, "-beer-markers-", 
+                                      save.prefix, nround, ".tsv", sep=""),
+                                 sep="/")
         cat("Generating All Markers", nround, " ... \n")
         mkdf = FindAllMarkers(athaliana.integrated, test.use=test.option)
         write.table(mkdf, all_markers_file, row.names=FALSE, sep="\t")
         bdf = top1_top2_clusters(known_mg_file, all_markers_file)
         print(bdf)
-        top2_file = paste(out.dir, paste( "top2-markers-analysis", 
-                         nround, ".tsv", sep=""),
+        top2_file = paste(out.dir, paste( "top2-markers-analysis-", 
+                                      save.prefix, nround, ".tsv", sep=""),
                                    sep="/")
         write.table(bdf, top2_file, row.names=FALSE, sep="\t")
         amblst = ambig_function(bdf)
@@ -317,16 +321,18 @@ beer_cluster_recurse = function(rdata_file, data_file_csv, known_mg_file, out.di
         length(amb_clusters), paste(amb_clusters, collapse=","),
 	length(found_types), paste(found_types, collapse=","), 
         dim(clst[[1]]), length(clst[[2]]), ncells, "\n", sep="\t")
+    save.prefix = "R1-"
     beer_cluster_loop(clst, athaliana.integrated, all_assigned,
 		      ambig_function, known_mg_file, ncells, 
 		      out.dir, vis.option, img.option, test.option, 
-		      save.option, markers_file, dot_markers_file)
+		      save.option, save.prefix, markers_file, dot_markers_file)
     
     
+    save.prefix = "R2-"
     beer_cluster_loop(clst, athaliana.integrated, unassigned_clusters,
 		      ambig_function, known_mg_file, ncells, 
 		      out.dir, vis.option, img.option, test.option, 
-		      save.option, markers_file, dot_markers_file)
+		      save.option, save.prefix, markers_file, dot_markers_file)
 }
 
 beer_cluster_recurse(argv$beer_object, argv$data_file_csv,
