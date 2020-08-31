@@ -161,5 +161,5 @@ seurat_expts = function(){
 
 }
 
-harmony_cell_lines()
-harmony_pbmc()
+#harmony_cell_lines()
+#harmony_pbmc()

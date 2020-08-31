@@ -1,0 +1,28 @@
+Package: iecc
+Title: Iterative Ensemble Clustering
+Version: 0.0.0.9000
+Authors@R: 
+    person(given = "Sriram",
+           family = "P C",
+           role = c("aut", "cre"),
+           email = "srirampc@gatech.edu",
+           comment = c(ORCID = "0000-0003-1358-7691"))
+Description: An Ensemble Clustering Method for Single Cell RNA-seq data.
+License: Apache License (>= 2.0)
+Encoding: UTF-8
+LazyData: true
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.1.1
+Imports:
+    scater,
+    sva,
+    limma,
+    DropletUtils,
+    RColorBrewer,
+    VennDiagram,
+    Seurat,
+    VennDiagram,
+    future,
+    future.apply,
+    tidyr,
+    dyplr
