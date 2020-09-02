@@ -1,139 +1,123 @@
 
-combat_combined_umap = function(athaliana, out.dir, reduce_by="pca",
-                                dims=1:30, img.option="png"){
+combat_combined_umap <- function(seurat_obj, out_dir,
+                                reduce_by = "pca", dims = 1:30,
+                                img_option = "png") {
     #
-    athaliana = cluster_umap_seurat(athaliana, reduce_by, 0.5, dims)
+    seurat_obj <- cluster_umap_seurat(seurat_obj, reduce_by, 0.5, dims)
     #
-    print(athaliana@reductions)
-    dim_plot(athaliana, reduce_by="umap",group="dataset", split="dataset",
-             width=10, height=4,
-             out_file=paste(out.dir,
-                            paste(reduce_by, "-combat-umap-grouped.",
-                                  img.option, sep=""),
-                            sep="/"))
+    print(seurat_obj@reductions)
+    dim_plot(seurat_obj, reduce_by = "umap", group = "dataset",
+        split = "dataset", width = 10, height = 4,
+        out_file = paste(out_dir, paste(reduce_by, "-combat-umap-grouped.",
+            img_option, sep = ""), sep = "/"))
     #
-    dim_plot(athaliana, reduce_by="umap",group=NULL, label=TRUE,
-             width=6, height=4,
-             out_file=paste(out.dir,
-                            paste(reduce_by, "-combat-umap-integrated.",
-                                  img.option, sep=""),
-                            sep="/"))
-    athaliana
+    dim_plot(seurat_obj, reduce_by = "umap", group = NULL, label = TRUE,
+        width = 6, height = 4,
+        out_file = paste(out_dir, paste(reduce_by, "-combat-umap-integrated.",
+            img_option, sep = ""), sep = "/"))
+    seurat_obj
 }
 
 
-combat_combined_tsne = function(athaliana, out.dir, reduce_by="pca",
-                                dims=1:30, img.option="png"){
+combat_combined_tsne <- function(seurat_obj, out_dir, reduce_by = "pca",
+                                dims = 1:30, img_option = "png") {
     #
-    athaliana = cluster_tsne_seurat(athaliana, reduce_by, 0.5, dims)
+    seurat_obj <- cluster_tsne_seurat(seurat_obj, reduce_by, 0.5, dims)
     #
-    print(athaliana@reductions)
-    dim_plot(athaliana, reduce_by="tsne",group="dataset", split="dataset",
-             width=10, height=4,
-             out_file=paste(out.dir,
-                            paste(reduce_by, "-combat-tsne-grouped.",
-                                  img.option, sep=""),
-                            sep="/"))
+    print(seurat_obj@reductions)
+    dim_plot(seurat_obj, reduce_by = "tsne", group = "dataset",
+         split = "dataset", width = 10, height = 4,
+         out_file = paste(out_dir, paste(reduce_by, "-combat-tsne-grouped.",
+         img_option, sep = ""), sep = "/"))
     #
-    dim_plot(athaliana, reduce_by="tsne",group=NULL, label=TRUE,
-             width=6, height=4,
-             out_file=paste(out.dir,
-                            paste(reduce_by, "-combat-tsne-integrated.",
-                                  img.option, sep=""),
-                            sep="/"))
-    athaliana
+    dim_plot(seurat_obj, reduce_by = "tsne", group = NULL, label = TRUE,
+        width = 6, height = 4,
+        out_file = paste(out_dir, paste(reduce_by, "-combat-tsne-integrated.",
+            img_option, sep = ""), sep = "/"))
+    seurat_obj
 }
 
 
 #' @export
-combat_cluster = function(root.dir, data.file, out.dir,
-                          qc.flag, vis.option, img.option,
-                          inc_list_file, exec_list_file,
-                          gen_markers, dot_markers_file){
-    data.df = read.csv(data.file, header=TRUE, stringsAsFactors=FALSE)
-    print(head(data.df))
-    expt.dir.paths = data.df[,'dir.paths']
-    short.names = data.df[,'short.names']
-    project.names = data.df[, 'project.names']
+combat_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
+                           img_option, inc_list_file, exec_list_file,
+                           gen_markers, dot_markers_file) {
 
-    athaliana.mlist = if(as.logical(qc.flag)){
-        qcload_10X_matrices(root.dir, expt.dir.paths,
-                            project.names, qc_normalize_matrix,
-                            inc_list_file, exec_list_file)
+    data_df <- read.csv(data_file, header = TRUE, stringsAsFactors = FALSE)
+    print(head(data_df))
+    expt_dir_paths <- data_df[, "dir.paths"]
+    short_names <- data_df[, "short.names"]
+    project_names <- data_df[, "project.names"]
+
+    athaliana_mlist <- if (as.logical(qc_flag)) {
+        qcload_10X_matrices(root_dir, expt_dir_paths, project_names,
+            qc_normalize_matrix, inc_list_file, exec_list_file)
     } else {
-        load_10X_matrices(root.dir, expt.dir.paths,
-                          project.names)
+        load_10X_matrices(root_dir, expt_dir_paths, project_names)
     }
-    clst = combined_expr_matrix(athaliana.mlist, short.names)
-    athaliana.combmat = clst[[1]]
-    athaliana.batch_names = clst[[2]]
+    clst <- combined_expr_matrix(athaliana_mlist, short_names)
+    athaliana_combmat <- clst[[1]]
+    athaliana_batch_names <- clst[[2]]
     # Use combat with parametric estimation, no plots
-    pheno = data.frame(batch=as.matrix(athaliana.batch_names))
-    modcombat = model.matrix(~1, data=pheno)
-    edata = as.matrix(athaliana.combmat)
-    athaliana.combmat = sva::ComBat(dat=edata,
-                               batch=pheno$batch,
-                               mod=modcombat, par.prior=TRUE, prior.plots=FALSE)
-    rownames(athaliana.combmat)=rownames(edata)
-    colnames(athaliana.combmat)=colnames(edata)
-    athaliana.combmat=as.matrix(athaliana.combmat)
-    athaliana.combmat[which(athaliana.combmat<0)]=0
-    athaliana.combmat[which(is.na(athaliana.combmat))]=0
+    pheno <- data.frame(batch = as.matrix(athaliana_batch_names))
+    modcombat <- model.matrix(~1, data = pheno)
+    edata <- as.matrix(athaliana_combmat)
+    athaliana_combmat <- sva::ComBat(dat = edata, batch = pheno$batch,
+        mod = modcombat, par.prior = TRUE, prior.plots = FALSE)
+    rownames(athaliana_combmat) <- rownames(edata)
+    colnames(athaliana_combmat) <- colnames(edata)
+    athaliana_combmat <- as.matrix(athaliana_combmat)
+    athaliana_combmat[which(athaliana_combmat < 0)] <- 0
+    athaliana_combmat[which(is.na(athaliana_combmat))] <- 0
 
-    data.sobj = Seurat::CreateSeuratObject(counts = athaliana.combmat,
-                                          project = "ATHSC", min.cells = 5)
-    data.sobj = data.sobj %>% Seurat::NormalizeData(verbose = FALSE,
-                                                    normalization.method="RC")
-    data.sobj = data.sobj %>% Seurat::ScaleData(verbose = FALSE)
-    data.sobj = data.sobj %>% Seurat::FindVariableFeatures(
-                                                   selection.method = "vst",
-                                                   nfeatures = 5000,
-                                                   verbose=FALSE)
-    data.sobj = data.sobj %>% Seurat::RunPCA(pc.genes = (data.sobj)@var.genes,
-                                     npcs = 30,
-                                     verbose = FALSE)
-    data.sobj@meta.data["dataset"] = athaliana.batch_names
-    athaliana.integrated = data.sobj
+    seurat_dobj <- Seurat::CreateSeuratObject(counts = athaliana_combmat,
+                                           project = "ATHSC", min.cells = 5)
+    seurat_dobj <- seurat_dobj %>% Seurat::NormalizeData(verbose = FALSE,
+                                                normalization.method = "RC")
+    seurat_dobj <- seurat_dobj %>% Seurat::ScaleData(verbose = FALSE)
+    seurat_dobj <- seurat_dobj %>% Seurat::FindVariableFeatures(
+        selection.method = "vst", nfeatures = 5000, verbose = FALSE)
+    seurat_dobj <- seurat_dobj %>% Seurat::RunPCA(
+        pc.genes = (seurat_dobj)@var.genes, npcs = 30, verbose = FALSE)
+    seurat_dobj@meta.data["dataset"] <- athaliana_batch_names
+    athaliana_integrated <- seurat_dobj
 
-    if(vis.option == "umap"){
-        athaliana.integrated = combat_combined_umap(athaliana.integrated,
-                                                out.dir,
-                                             "pca", 1:30, img.option)
+    if (vis_option == "umap") {
+        athaliana_integrated <- combat_combined_umap(athaliana_integrated,
+                                    out_dir, "pca", 1:30, img_option)
     }
-    if(vis.option == "tsne"){
-        athaliana.integrated = combat_combined_tsne(athaliana.integrated, out.dir,
-                                             "pca", 1:30, img.option)
+    if (vis_option == "tsne") {
+        athaliana_integrated <- combat_combined_tsne(athaliana_integrated,
+                                    out_dir, "pca", 1:30, img_option)
     }
-    if(gen_markers) {
-        mkdf = Seurat::FindAllMarkers(athaliana.integrated)
-        write.table(mkdf, paste(out.dir, paste(vis.option, "-seurat-markers.tsv",
-                                               sep=""),
-                                sep="/"),
-                    row.names=FALSE, sep="\t")
+    if (gen_markers) {
+        mkdf <- Seurat::FindAllMarkers(athaliana_integrated)
+        write.table(mkdf, paste(out_dir, paste(vis_option,
+                "-seurat-markers.tsv", sep = ""), sep = "/"),
+            row.names = FALSE, sep = "\t")
     }
 
-    if(!is.na(dot_markers_file)){
-        mdf = read.table(dot_markers_file, stringsAsFactors=F, sep="\t")
-        for(dxf in mdf$V1){
-            gdf = read.table(dxf, header=T,
-                             sep="\t", stringsAsFactors=F)
-            genes.plot = gdf$ID
-            pfx = gsub("\\.tsv", "" , basename(dxf))
-            npresent = genes.plot %in% rownames(athaliana.integrated)
-            cat(dxf, pfx, sum(npresent), sum(!npresent),
-                genes.plot[!npresent], "\n")
-            if(sum(npresent) > 0) {
-                genes.plot = genes.plot[npresent]
-                dot_fname = paste(out.dir,
-                                  paste(pfx, "-combat-dot-markers-seurat.",
-                                        img.option, sep=""),
-                                  sep="/")
-                px = Seurat::DotPlot(athaliana.integrated, features=genes.plot) +
-                        ggtitle(pfx)
-                ggsave(dot_fname, px, width=16, height=8)
+    if (!is.na(dot_markers_file)) {
+        mdf <- read.table(dot_markers_file, stringsAsFactors = F, sep = "\t")
+        for (dxf in mdf$V1) {
+            gdf <- read.table(dxf, header = T, sep = "\t", stringsAsFactors = F)
+            genes_plot <- gdf$ID
+            pfx <- gsub("\\.tsv", "", basename(dxf))
+            npresent <- genes_plot %in% rownames(athaliana_integrated)
+            cat(dxf, pfx, sum(npresent), sum(!npresent), genes_plot[!npresent],
+                "\n")
+            if (sum(npresent) > 0) {
+                genes_plot <- genes_plot[npresent]
+                dot_fname <- paste(out_dir, paste(pfx,
+                                              "-combat-dot-markers-seurat.",
+                                              img_option, sep = ""), sep = "/")
+                px <- Seurat::DotPlot(athaliana_integrated,
+                                      features = genes_plot) +
+                  ggtitle(pfx)
+                ggplot2::ggsave(dot_fname, px, width = 16, height = 8)
             }
         }
     }
 
-    athaliana.integrated
+    athaliana_integrated
 }

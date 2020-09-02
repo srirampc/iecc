@@ -23,7 +23,7 @@ args = commandArgs(trailingOnly=TRUE)
 
 if(length(args) == 5){
     gen_subset(args[1], args[2], args[3], args[4], args[5])
-} 
+}
 if(length(args) != 5){
     cat("Required args: matrix_file, cols_file, rows_file, filter_col_file, output_file")
 }

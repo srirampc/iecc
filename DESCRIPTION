@@ -24,5 +24,10 @@ Imports:
     VennDiagram,
     future,
     future.apply,
+    stringr,
+    stringi,
+    ggplot2,
+    cowplot,
+    magrittr,
     tidyr,
-    dyplr
+    dplyr
