@@ -60,7 +60,7 @@ beer_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     clst <- combined_expr_matrix(athaliana_mlist, short_names)
     athaliana_combmat <- clst[[1]]
     athaliana_batch_names <- clst[[2]]
-    beer_obj <- BEER(athaliana_combmat, athaliana_batch_names)
+    beer_obj <- BEER::BEER(athaliana_combmat, athaliana_batch_names)
     athalina_integrated <- beer_obj$seurat
     athalina_integrated@meta.data["dataset"] <- athaliana_batch_names
 

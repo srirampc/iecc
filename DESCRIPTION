@@ -22,6 +22,7 @@ Imports:
     RColorBrewer,
     VennDiagram,
     Seurat,
+    BEER,
     VennDiagram,
     future,
     future.apply,
