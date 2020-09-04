@@ -5,12 +5,12 @@ harmony_combined_umap <- function(seurat_obj, out_dir, reduce_by = "harmony",
     seurat_obj <- cluster_umap_seurat(seurat_obj, reduce_by, 0.5, dims)
     #
     print(seurat_obj@reductions)
-    dim_plot(seurat_obj, reduce_by = "umap", group = "dataset",
+    seurat_dim_plot(seurat_obj, reduce_by = "umap", group = "dataset",
             split = "dataset", width = 10, height = 4, out_file = paste(out_dir,
                 paste(reduce_by, "-umap-grouped", out_suffix, ".",
                       image_option, sep = ""), sep = "/"))
     #
-    dim_plot(seurat_obj, reduce_by = "umap", group = NULL, label = TRUE,
+    seurat_dim_plot(seurat_obj, reduce_by = "umap", group = NULL, label = TRUE,
              width = 6, height = 4, out_file = paste(out_dir,
                 paste(reduce_by, "-umap-integrated", out_suffix, ".",
                      image_option, sep = ""), sep = "/"))
@@ -22,12 +22,12 @@ harmony_combined_tsne <- function(seurat_obj, out_dir, reduce_by = "harmony",
     #
     seurat_obj <- cluster_tsne_seurat(seurat_obj, reduce_by, 0.5, dims)
     #
-    dim_plot(seurat_obj, reduce_by = "tsne", group = "dataset",
+    seurat_dim_plot(seurat_obj, reduce_by = "tsne", group = "dataset",
              split = "dataset", width = 10, height = 4,
              out_file = paste(out_dir, paste(reduce_by, "-tsne-grouped",
                     out_suffix, ".", image_option, sep = ""), sep = "/"))
     #
-    dim_plot(seurat_obj, reduce_by = "tsne", group = NULL, label = TRUE,
+    seurat_dim_plot(seurat_obj, reduce_by = "tsne", group = NULL, label = TRUE,
              width = 6, height = 4,
              out_file = paste(out_dir, paste(reduce_by, "-tsne-integrated",
                     out_suffix, ".", image_option, sep = ""), sep = "/"))
@@ -36,12 +36,12 @@ harmony_combined_tsne <- function(seurat_obj, out_dir, reduce_by = "harmony",
 
 combined_pca <- function(seurat_obj, out_dir, image_option = "png") {
     #
-    dim_plot(seurat_obj, reduce_by = "pca", group = "dataset",
+    seurat_dim_plot(seurat_obj, reduce_by = "pca", group = "dataset",
              split = "dataset", width = 10, height = 4,
              out_file = paste(out_dir, paste(reduce_by, "-pca-grouped.",
                                         image_option, sep = ""), sep = "/"))
     #
-    dim_plot(seurat_obj, reduce_by = "pca", group = NULL, label = TRUE,
+    seurat_dim_plot(seurat_obj, reduce_by = "pca", group = NULL, label = TRUE,
              width = 6, height = 4, out_file = paste(out_dir, paste(reduce_by,
                         "-pca-combined.", image_option, sep = ""), sep = "/"))
     seurat_obj
@@ -74,7 +74,7 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
                                   "pca", 1:20, img_option, save_prefix)
         }
         #
-        dim_violin_plot(athalina_integrated, "pca", "PC_1", "dataset",
+        seurat_dim_violin_plot(athalina_integrated, "pca", "PC_1", "dataset",
                     paste(out_dir, paste("violin-pca-grouped",
                         save_prefix, ".", img_option, sep = ""), sep = "/"))
     }
@@ -84,7 +84,7 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     harmony_embeddings <- Seurat::Embeddings(athalina_integrated, "harmony")
 
     if (!is.na(vis_option)) {
-        dim_violin_plot(athaliana, "harmony", "harmony_1", "dataset",
+        seurat_dim_violin_plot(athaliana, "harmony", "harmony_1", "dataset",
             paste(out_dir, paste("violin-harmony",
                     save_prefix, ".", img_option, sep = ""), sep = "/"))
         athalina_integrated <- if (vis_option == "umap") {
@@ -127,7 +127,7 @@ harmony_find_markers <- function(athalina_integrated, out_dir, vis_option,
             if (sum(npresent) > 0) {
                 genes_plot <- genes_plot[npresent]
                 dot_fname <- paste(out_dir, paste(pfx, "-dot-markers-harmony",
-                                   out_prefix, "." img_option, sep = ""),
+                                   out_prefix, ".", img_option, sep = ""),
                                     sep = "/")
                 px <- Seurat::DotPlot(athaliana, features = genes_plot) +
                         ggplot2::ggtitle(dxf)
@@ -156,7 +156,8 @@ harmony_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     print(athalina_integrated@reductions)
 
     all_markers_file <- if (gen_markers) {
-     paste(out_dir, paste(vis_option, "-harmony-markers.tsv", sep = ""), sep = "/")
+        paste(out_dir, paste(vis_option, "-harmony-markers.tsv", sep = ""),
+              sep = "/")
     } else {
      NA
     }

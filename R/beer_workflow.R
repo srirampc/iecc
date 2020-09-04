@@ -5,13 +5,13 @@ beer_combined_umap <- function(seruat_obj, out_dir, reduce_by, dims,
     seruat_obj <- cluster_umap_seurat(seruat_obj, reduce_by, 0.5, dims)
     #
     print(seruat_obj@reductions)
-    dim_plot(seruat_obj, reduce_by = "umap", group = "dataset",
+    seurat_dim_plot(seruat_obj, reduce_by = "umap", group = "dataset",
              split = "dataset", width = 10, height = 4,
              out_file = paste(out_dir,
                  paste(reduce_by, "-beer-umap-grouped", out_suffix, ".",
                      img_option, sep = ""), sep = "/"))
     #
-    dim_plot(seruat_obj, reduce_by = "umap", group = NULL, label = TRUE,
+    seurat_dim_plot(seruat_obj, reduce_by = "umap", group = NULL, label = TRUE,
              width = 6, height = 4,
              out_file = paste(out_dir,
                  paste(reduce_by, "-beer-umap-integrated", out_suffix, ".",
@@ -26,13 +26,13 @@ beer_combined_tsne <- function(seruat_obj, out_dir, reduce_by, dims,
     seruat_obj <- cluster_tsne_seurat(seruat_obj, reduce_by, 0.5, dims)
     #
     print(seruat_obj@reductions)
-    dim_plot(seruat_obj, reduce_by = "tsne", group = "dataset",
+    seurat_dim_plot(seruat_obj, reduce_by = "tsne", group = "dataset",
              split = "dataset",  width = 10, height = 4,
              out_file = paste(out_dir,
                   paste(reduce_by, "-beer-tsne-grouped", out_suffix, ".",
                         img_option, sep = ""), sep = "/"))
     #
-    dim_plot(seruat_obj, reduce_by = "tsne", group = NULL, label = TRUE,
+    seurat_dim_plot(seruat_obj, reduce_by = "tsne", group = NULL, label = TRUE,
              width = 6, height = 4,
              out_file = paste(out_dir,
                   paste(reduce_by, "-beer-tnse-integrated",

@@ -113,6 +113,128 @@ integrate_seurat_objects <- function(athaliana_sobj, anc_feat, ndims = 1:30) {
     Seurat::IntegrateData(anchorset = athaliana_anchors, dims = ndims)
 }
 
+#" @export
+seurat_allqc_plot <- function(data_dir, out_dir, out_prefix, img_option) {
+    scr_data <- Seurat::Read10X(data_dir = data_dir)
+    scrj <- Seurat::CreateSeuratObject(counts = scr_data, project = "SCRNA",
+                                       min.cells = 3, min.features = 200)
+    scrj[["percent.mt"]] <- Seurat::PercentageFeatureSet(scrj,
+                                                         pattern = "^ATMG")
+    p1 <- Seurat::VlnPlot(scrj, features = c("nFeature_RNA", "nCount_RNA",
+                                             "percent.mt"), ncol = 3)
+    p2 <- Seurat::FeatureScatter(scrj, feature1 = "nCount_RNA",
+                                 feature2 = "percent.mt")
+    p3 <- Seurat::FeatureScatter(scrj, feature1 = "nCount_RNA",
+                                 feature2 = "nFeature_RNA")
+    p4 <- Seurat::CombinePlots(plots = list(p2, p3))
+    qfname <- paste(out_dir, "/", out_prefix, "qcvln.", img_option, sep = "")
+    ggplot2::ggsave(qfname, p1)
+    ggplot2::ggsave(paste(out_dir, "/", out_prefix, " fscatter.", img_option,
+                          sep = ""), p4, width = 14, height = 7)
+
+    scrj <- Seurat::NormalizeData(scrj, normalization.method = "LogNormalize",
+                                  scale.factor = 10000)
+    scrj <- Seurat::FindVariableFeatures(scrj, selection.method = "vst",
+                                         nfeatures = 2000)
+    top10 <- head(Seurat::VariableFeatures(scrj), 10)
+    p5 <- Seurat::VariableFeaturePlot(scrj)
+    p6 <- Seurat::LabelPoints(plot = p5, points = top10, repel = TRUE)
+    p7 <- Seurat::CombinePlots(plots = list(p5, p6))
+    ggplot2::ggsave(paste(out_dir, "/", out_prefix, "vfeat.", img_option,
+                          sep = ""), p7, width = 14, height = 7)
+    scrj <- Seurat::ScaleData(scrj)
+    paste("Data Scaled \n")
+    scrj <- Seurat::RunPCA(scrj,
+                           features = Seruat::VariableFeatures(object = scrj))
+    p8 <- Seurat::DimPlot(scrj, reduction = "pca")
+    ggplot2::ggsave(paste(out_dir, "/", out_prefix, "pca.", img_option,
+                          sep = ""),
+                    p8)
+}
+
+seurat_fscatter <- function(scrj, fname) {
+    scrj[["percent.mcg"]] <- Seurat::PercentageFeatureSet(scrj,
+                                                          pattern = "^AT[MC]G")
+    p2 <- Seurat::FeatureScatter(scrj, feature1 = "nCount_RNA",
+                                 feature2 = "percent.mcg")
+    p3 <- Seurat::FeatureScatter(scrj, feature1 = "nCount_RNA",
+                                 feature2 = "nFeature_RNA")
+    p4 <- Seurat::CombinePlots(plots = list(p2, p3))
+    ggplot2::ggsave(fname, p4, width = 14, height = 7)
+}
+
+seurat_ba_qcplot <- function(data_dir, all_thrs, dirx, out_dir, out_prefix,
+                             image_option = "png") {
+    scr_data <- Seurat::Read10X(data_dir = data_dir)
+    scrj <- Seurat::CreateSeuratObject(counts = scr_data, project = data_dir)
+    scrj[["percent.mcg"]] <- Seurat::PercentageFeatureSet(scrj,
+                                                          pattern = "^AT[MC]G")
+    fname <- paste(out_dir, dirx, paste(out_prefix, "-seurat-before-qc.",
+                                        image_option, sep = ""), sep = "/")
+    seurat_fscatter(scrj, fname)
+
+
+    mcg_threshold <- all_thrs[1]
+    min_cells <- all_thrs[2]
+    min_features <- all_thrs[3]
+    cat("MCG minc", data_dir, mcg_threshold, min_cells, "\n")
+    scrj <- Seurat::CreateSeuratObject(counts = scr_data, project = data_dir,
+                         min.cells = all_thrs[2], min.features = min_features)
+    scrj[["percent.mcg"]] <- Seruat::PercentageFeatureSet(scrj,
+                                                          pattern = "^AT[MC]G")
+    # srch = subset(pbmc, subset = nCount_RNA > 200 & nFeature_RNA < 2500 &
+    # percent.mcg < mcg_threshold)
+    # scrj = subset(scrj, subset = nCount_RNA > 200 &
+    #               percent.mcg < mcg_threshold)
+    expr1 <- Seurat::FetchData(object = scrj, vars = "nFeature_RNA")
+    scrj1 <- scrj[, expr1 > 200]
+    expr2 <- Seurat::FetchData(object = scrj1, vars = "percent.mcg")
+    scrj2 <- scrj1[, expr2 < mcg_threshold]
+
+    fname <- paste(out_dir, dirx, paste(out_prefix, "-seuerat-after-qc.",
+                                        image_option, sep = ""), sep = "/")
+    seurat_fscatter(scrj2, fname)
+}
+
+
+seurat_dim_plot <- function(sobj, reduce_by, group = "dataset", split = NULL,
+                     label = FALSE, width = 6, height = 4, out_file = NULL) {
+    if (!is.null(out_file)) {
+        options(repr.plot.height = height, repr.plot.width = width)
+    }
+    px <- Seurat::DimPlot(object = sobj, reduction = reduce_by, pt.size = 0.1,
+                          group.by = group, split.by = split, label = label)
+    if (!is.null(out_file)) {
+        ggplot2::ggsave(out_file, px, width = width, height = height)
+    }
+    px
+}
+
+seurat_violin_plot <- function(sobj, feats, group = "dataset",
+                           width = 6, height = 4,  out_file = NULL) {
+    if (!is.null(out_file)) {
+        options(repr.plot.height = height, repr.plot.width = width)
+    }
+    px <- Seurat::VlnPlot(object = sobj, features = feats, group.by = group,
+                          pt.size = 0.1)
+    if (!is.null(out_file)) {
+        ggplot2::ggsave(out_file, px, width = width, height = height)
+    }
+    px
+}
+
+seurat_dim_violin_plot <- function(sobj, reduce_by, feats, group,
+                                   out_file = NULL) {
+    options(repr.plot.height = 5, repr.plot.width = 12)
+    p1 <- seurat_dim_plot(sobj, reduce_by, group)
+    p2 <- seurat_violin_plot(sobj, feats, group)
+    p3 <- cowplot::plot_grid(p1, p2)
+    if (!is.null(out_file)) {
+        ggplot2::ggsave(out_file, p3, width = 12, height = 5)
+    }
+    p3
+}
+
 cluster_umap_seurat <- function(data_sobj, reduce_by, resolution = 0.5,
                                 dims = 1:20) {
     data_sobj <- data_sobj %>% Seurat::RunUMAP(reduction = reduce_by,
@@ -144,13 +266,13 @@ seurat_combined_umap <- function(athaliana, out_dir, reduce_by = "pca",
     athaliana <- cluster_umap_seurat(athaliana, reduce_by, 0.5, dims)
     #
     print(athaliana@reductions)
-    dim_plot(athaliana, reduce_by = "umap", group = "dataset",
+    seurat_dim_plot(athaliana, reduce_by = "umap", group = "dataset",
              split = "dataset", width = 10, height = 4,
              out_file = paste(out_dir, paste(reduce_by,
                 "-seurat-umap-grouped", out_suffix, ".",
                      img_option,  sep = ""), sep = "/"))
     #
-    dim_plot(athaliana, reduce_by = "umap", group = NULL, label = TRUE,
+    seurat_dim_plot(athaliana, reduce_by = "umap", group = NULL, label = TRUE,
         width = 6, height = 4, out_file = paste(out_dir, paste(reduce_by,
             "-seurat-umap-integrated", out_suffix, ".",
                      img_option,  sep = ""), sep = "/"))
@@ -164,13 +286,13 @@ seurat_combined_tsne <- function(athaliana, out_dir, reduce_by = "pca",
     athaliana <- cluster_tsne_seurat(athaliana, reduce_by, 0.5, dims)
     #
     print(athaliana@reductions)
-    dim_plot(athaliana, reduce_by = "tsne", group = "dataset",
+    seurat_dim_plot(athaliana, reduce_by = "tsne", group = "dataset",
              split = "dataset", width = 10, height = 4,
              out_file = paste(out_dir, paste(reduce_by,
                 "-seurat-tsne-grouped", out_suffix, ".",
                      img_option,  sep = ""), sep = "/"))
     #
-    dim_plot(athaliana, reduce_by = "tsne", group = NULL, label = TRUE,
+    seurat_dim_plot(athaliana, reduce_by = "tsne", group = NULL, label = TRUE,
         width = 6, height = 4, out_file = paste(out_dir, paste(reduce_by,
             "-seurat-tsne-integrated.", out_suffix, ".",
                      img_option,  sep = ""), sep = "/"))

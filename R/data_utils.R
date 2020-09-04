@@ -133,4 +133,3 @@ qcload_10x_matrices_union <- function(base_dir, dir_paths, data_names,
 
     mat10x_list
 }
-

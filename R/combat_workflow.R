@@ -6,12 +6,12 @@ combat_combined_umap <- function(seurat_obj, out_dir,
     seurat_obj <- cluster_umap_seurat(seurat_obj, reduce_by, 0.5, dims)
     #
     print(seurat_obj@reductions)
-    dim_plot(seurat_obj, reduce_by = "umap", group = "dataset",
+    seurat_dim_plot(seurat_obj, reduce_by = "umap", group = "dataset",
         split = "dataset", width = 10, height = 4,
         out_file = paste(out_dir, paste(reduce_by, "-combat-umap-grouped.",
             img_option, sep = ""), sep = "/"))
     #
-    dim_plot(seurat_obj, reduce_by = "umap", group = NULL, label = TRUE,
+    seurat_dim_plot(seurat_obj, reduce_by = "umap", group = NULL, label = TRUE,
         width = 6, height = 4,
         out_file = paste(out_dir, paste(reduce_by, "-combat-umap-integrated.",
             img_option, sep = ""), sep = "/"))
@@ -25,12 +25,12 @@ combat_combined_tsne <- function(seurat_obj, out_dir, reduce_by = "pca",
     seurat_obj <- cluster_tsne_seurat(seurat_obj, reduce_by, 0.5, dims)
     #
     print(seurat_obj@reductions)
-    dim_plot(seurat_obj, reduce_by = "tsne", group = "dataset",
+    seurat_dim_plot(seurat_obj, reduce_by = "tsne", group = "dataset",
          split = "dataset", width = 10, height = 4,
          out_file = paste(out_dir, paste(reduce_by, "-combat-tsne-grouped.",
          img_option, sep = ""), sep = "/"))
     #
-    dim_plot(seurat_obj, reduce_by = "tsne", group = NULL, label = TRUE,
+    seurat_dim_plot(seurat_obj, reduce_by = "tsne", group = NULL, label = TRUE,
         width = 6, height = 4,
         out_file = paste(out_dir, paste(reduce_by, "-combat-tsne-integrated.",
             img_option, sep = ""), sep = "/"))
@@ -50,10 +50,10 @@ combat_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     project_names <- data_df[, "project.names"]
 
     athaliana_mlist <- if (as.logical(qc_flag)) {
-        qcload_10X_matrices(root_dir, expt_dir_paths, project_names,
+        qcload_10x_matrices(root_dir, expt_dir_paths, project_names,
             qc_normalize_matrix, inc_list_file, exec_list_file)
     } else {
-        load_10X_matrices(root_dir, expt_dir_paths, project_names)
+        load_10x_matrices(root_dir, expt_dir_paths, project_names)
     }
     clst <- combined_expr_matrix(athaliana_mlist, short_names)
     athaliana_combmat <- clst[[1]]

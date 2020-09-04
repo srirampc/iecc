@@ -1,4 +1,44 @@
 
+qcstat_dir <- function(dirx) {
+    dfx <- DropletUtils::read10xCounts(dirx)
+    per_cell <- scater::perCellQCMetrics(dfx,
+                         subset = list(MCG = grep("AT[MC]G", rownames(dfx))))
+    per_feat <- scater::perFeatureQCMetrics(dfx)
+    libsize_mads <- scater::isOutlier(per_cell$sum, nmads = 3, type = "lower",
+                                      log = FALSE)
+    genects_mads <- scater::isOutlier(per_cell$detected, nmads = 3,
+                                      type = "lower", log = FALSE)
+
+    # Should feat_cell_cts <- per_feat$detected * dim(dfx)[2] / 100
+    feat_cell_mean <- per_feat$mean >= 1
+
+    libsize_95p <- per_cell$sum < (quantile(per_cell$sum, 0.95) * 0.05)
+    genects_99p <- per_cell$detected < (quantile(per_cell$detected, 0.99) *
+                                            0.05)
+
+    mcg_nmads <- scater::isOutlier(per_cell$subsets_MCG_percent, nmads = 3,
+                                   typ = "higher")
+    mcg_5p <- per_cell$subsets_MCG_percent > 5
+    mcg_4p <- per_cell$subsets_MCG_percent > 4
+    mcg_3p <- per_cell$subsets_MCG_percent > 3
+    c(total_cells = dim(dfx)[2], libsize_mads = sum(libsize_mads),
+      genects_mads = sum(genects_mads), libsize_95p = sum(libsize_95p),
+      genects_99p = sum(genects_99p), mcg_nmads = sum(mcg_nmads),
+      mcg_5p = sum(mcg_5p), mcg_4p = sum(mcg_4p), mcg_3p = sum(mcg_3p),
+      total_features = dim(dfx)[1], feat_cell_mean = sum(feat_cell_mean))
+
+}
+
+get_qcstats <- function(outfile, indirs) {
+    print(outfile)
+    print(indirs)
+    qcl <- lapply(indirs, qcstat_dir)
+    qdf <- t(as.data.frame(qcl))
+    rownames(qdf) <- indirs
+    write.table(qdf, outfile, sep = "\t", quote = FALSE)
+}
+
+
 mcg_cell_filter <- function(dfx, print = T) {
     per_cell <- scater::perCellQCMetrics(dfx,
                          subset = list(MCG = grep("AT[MC]G", rownames(dfx))))
