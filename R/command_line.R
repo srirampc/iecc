@@ -281,6 +281,13 @@ run_harmony_cluster <- function(in_args=NULL) {
     p <- argparser::add_argument(p, "--img",
            help = "Output image option should be one png/pdf ",
           short = "-g", default = "png")
+    p <- argparser::add_argument(p, "--test",
+            help = "Output image option should be one wilcox/roc ",
+            short = "-t", default = "roc")
+    p <- argparser::add_argument(p, "--save",
+            help = "Save Intermediate Objects", short = "-s", flag = TRUE)
+    p <- argparser::add_argument(p, "--load", help = "Load Objects from File",
+            short = "-l", type = "character", default = NA)
     p <- argparser::add_argument(p, "--exc [glist]",
           help = "File containing list of inc. genes (default:None)",
           short = "-e", type = "character", default = NA)
@@ -302,19 +309,34 @@ run_harmony_cluster <- function(in_args=NULL) {
     }
     argv <- argparser::parse_args(p, in_args)
 
-    if ((argv$vis == "tsne" || argv$vis == "umap") &&
-       (argv$img == "png" || argv$img == "pdf")) {
-        harmony_cluster(argv$root_dir, argv$data_file_csv,
-                        argv$out_dir, argv$qc, argv$vis, argv$img,
-                        argv$inc, argv$exec,
-                        argv$gen_markers, argv$dot_markers)
-
-    } else {
+    if (!((argv$vis == "tsne" || argv$vis == "umap") &&
+         (argv$img == "png" || argv$img == "pdf"))) {
         print("Invalid image/visualization option.")
         print(p)
         stop(paste("Invalid image/visualization option : ", argv$img,
                    "/", arg$vis, sep = ""))
     }
+
+    cat("",
+        "Root dir               : ", argv$root_dir, "\n",
+        "Data file              : ", argv$data_file_csv, "\n",
+        "Output dir             : ", argv$out_dir, "\n",
+        "QC Flag                : ", argv$qc, "\n",
+        "Visualization Opt      : ", argv$vis, "\n",
+        "Image Option           : ", argv$img, "\n",
+        "Test Option            : ", argv$test, "\n",
+        "Save BEER Objects      : ", argv$save, "\n",
+        "Included Genes list    : ", argv$inc, "\n",
+        "Execluded Genes list   : ", argv$exc, "\n",
+        "Load Objects from file : ", argv$load, "\n",
+        "Generate Markers Flag  : ", argv$gen_markers, "\n",
+        "Dot Markers List file  : ", argv$dot_markers, "\n")
+
+    harmony_cluster(argv$root_dir, argv$data_file_csv,
+                    argv$out_dir, argv$qc, argv$vis, argv$img,
+                    argv$test, argv$save, argv$inc, argv$exec,
+                    arv$load, argv$gen_markers, argv$dot_markers)
+
 
 }
 

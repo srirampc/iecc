@@ -1,6 +1,6 @@
 
 beer_combined_umap <- function(seruat_obj, out_dir, reduce_by, dims,
-                              img_option = "png", rnd_suffix = "") {
+                              img_option = "png", out_suffix = "") {
     #
     seruat_obj <- cluster_umap_seurat(seruat_obj, reduce_by, 0.5, dims)
     #
@@ -8,20 +8,20 @@ beer_combined_umap <- function(seruat_obj, out_dir, reduce_by, dims,
     dim_plot(seruat_obj, reduce_by = "umap", group = "dataset",
              split = "dataset", width = 10, height = 4,
              out_file = paste(out_dir,
-                 paste(reduce_by, "-beer-umap-grouped", rnd_suffix, ".",
+                 paste(reduce_by, "-beer-umap-grouped", out_suffix, ".",
                      img_option, sep = ""), sep = "/"))
     #
     dim_plot(seruat_obj, reduce_by = "umap", group = NULL, label = TRUE,
              width = 6, height = 4,
              out_file = paste(out_dir,
-                 paste(reduce_by, "-beer-umap-integrated", rnd_suffix, ".",
+                 paste(reduce_by, "-beer-umap-integrated", out_suffix, ".",
                        img_option, sep = ""), sep = "/"))
     seruat_obj
 }
 
 
 beer_combined_tsne <- function(seruat_obj, out_dir, reduce_by, dims,
-                              img_option = "png", rnd_suffix = "") {
+                              img_option = "png", out_suffix = "") {
     #
     seruat_obj <- cluster_tsne_seurat(seruat_obj, reduce_by, 0.5, dims)
     #
@@ -29,19 +29,20 @@ beer_combined_tsne <- function(seruat_obj, out_dir, reduce_by, dims,
     dim_plot(seruat_obj, reduce_by = "tsne", group = "dataset",
              split = "dataset",  width = 10, height = 4,
              out_file = paste(out_dir,
-                  paste(reduce_by, "-beer-tsne-grouped", rnd_suffix, ".",
+                  paste(reduce_by, "-beer-tsne-grouped", out_suffix, ".",
                         img_option, sep = ""), sep = "/"))
     #
     dim_plot(seruat_obj, reduce_by = "tsne", group = NULL, label = TRUE,
              width = 6, height = 4,
              out_file = paste(out_dir,
                   paste(reduce_by, "-beer-tnse-integrated",
-                        rnd_suffix, ".", img_option, sep = ""), sep = "/"))
+                        out_suffix, ".", img_option, sep = ""), sep = "/"))
     seruat_obj
 }
 
 beer_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
-    img_option, test_option, save_option, inc_list_file, exec_list_file) {
+                           img_option, save_option, save_suffix,
+                           inc_list_file, exec_list_file) {
 
     data_df <- read.csv(data_file, header = TRUE, stringsAsFactors = FALSE)
     print(head(data_df))
@@ -50,11 +51,11 @@ beer_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     project_names <- data_df[, "project.names"]
 
     athaliana_mlist <- if (as.logical(qc_flag)) {
-        qcload_10X_matrices_union(root_dir, expt_dir_paths, project_names,
+        qcload_10x_matrices_union(root_dir, expt_dir_paths, project_names,
                                   qc_normalize_matrix, inc_list_file,
                                   exec_list_file)
     } else {
-        load_10X_matrices(root_dir, expt_dir_paths, project_names)
+        load_10x_matrices(root_dir, expt_dir_paths, project_names)
     }
     clst <- combined_expr_matrix(athaliana_mlist, short_names)
     athaliana_combmat <- clst[[1]]
@@ -65,23 +66,22 @@ beer_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
 
     if (vis_option == "umap") {
         athalina_integrated <- beer_combined_umap(athalina_integrated,
-            out_dir, "pca", (beer_obj)$select, img_option)
-    }
-    if (vis_option == "tsne") {
+            out_dir, "pca", (beer_obj)$select, img_option, save_suffix)
+    } else if (vis_option == "tsne") {
         athalina_integrated <- beer_combined_tsne(athalina_integrated,
-           out_dir, "pca", (beer_obj)$select, img_option)
+           out_dir, "pca", (beer_obj)$select, img_option, save_suffix)
     }
 
     if (save_option) {
         save(clst, beer_obj, athalina_integrated, file = paste(out_dir, "/",
-            "BEER-processing.Rdata", sep = ""))
+            "BEER-processing-", save_suffix, ".Rdata", sep = ""))
     }
     athalina_integrated
 }
 
 beer_find_markers <- function(athalina_integrated, out_dir, vis_option,
-                             img_option, test_option, all_markers_file,
-                             dot_markers_file) {
+                             img_option, test_option, out_prefix,
+                             all_markers_file, dot_markers_file) {
 
     if (!(is.na(all_markers_file))) {
         cat("Generating All Markers ... \n")
@@ -102,7 +102,8 @@ beer_find_markers <- function(athalina_integrated, out_dir, vis_option,
             if (sum(npresent) > 0) {
                 genes_plot <- genes_plot[npresent]
                 dot_fname <- paste(out_dir, paste(pfx,
-                  "-beer-dot-markers-seurat.", img_option, sep = ""), sep = "/")
+                  "-beer-dot-markers-seurat", out_perfix, ".",
+                   img_option, sep = ""), sep = "/")
                 px <- Seurat::DotPlot(athalina_integrated,
                                      features = genes_plot) +
                   ggtitle(pfx)
@@ -125,7 +126,7 @@ beer_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
         athalina_integrated
     } else {
         beer_integrate(root_dir, data_file, out_dir, qc_flag, vis_option,
-           img_option, test_option, save_option, inc_list_file, exec_list_file)
+           img_option, save_option, "", inc_list_file, exec_list_file)
     }
 
 
@@ -135,7 +136,7 @@ beer_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
      NA
     }
     beer_find_markers(athalina_integrated, out_dir, vis_option, img_option,
-        test_option, all_markers_file, dot_markers_file)
+        test_option, "", all_markers_file, dot_markers_file)
 
     athalina_integrated
 }
