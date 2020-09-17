@@ -48,7 +48,7 @@ run_beer_cluster <- function(in_args=NULL) {
             short = "-g", default = "png")
     p <- argparser::add_argument(p, "--test",
             help = "Output image option should be one wilcox/roc ",
-            short = "-t", default = "roc")
+            short = "-t", default = "wilcox")
     p <- argparser::add_argument(p, "--save",
             help = "Save Intermediate Objects", short = "-s", flag = TRUE)
     p <- argparser::add_argument(p, "--load", help = "Load Objects from File",

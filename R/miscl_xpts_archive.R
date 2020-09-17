@@ -141,7 +141,7 @@ harmony_pbmc = function(){
 }
 
 seurat_expts = function(){
-        library(Seurat)
+    library(Seurat)
     library(SeuratData)
 
     InstallData("panc8")
