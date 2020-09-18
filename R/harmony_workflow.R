@@ -63,54 +63,58 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     } else {
         load_10x_matrices(root_dir, expt_dir_paths, project_names)
     }
-    athalina_integrated <- combined_seurat_object(athaliana_mlist,
-                                                  short_names)
+    dim_name="dataset"
+    athaliana_integrated <- combined_seurat_object(athaliana_mlist,
+                                                  short_names,
+                                                  dim_name=dim_name)
     if (!is.na(vis_option)) {
         if (vis_option == "umap") {
-            harmony_combined_umap(athalina_integrated, out_dir,
+            harmony_combined_umap(athaliana_integrated, out_dir,
                                   "pca", 1:20, img_option, save_prefix)
         } else if (vis_option == "tsne") {
-            harmony_combined_tsne(athalina_integrated, out_dir,
+            harmony_combined_tsne(athaliana_integrated, out_dir,
                                   "pca", 1:20, img_option, save_prefix)
         }
         #
-        seurat_dim_violin_plot(athalina_integrated, "pca", "PC_1", "dataset",
+        seurat_dim_violin_plot(athaliana_integrated, "pca", "PC_1", "dataset",
                     paste(out_dir, paste("violin-pca-grouped",
                         save_prefix, ".", img_option, sep = ""), sep = "/"))
     }
 
-    athalina_integrated <- athalina_integrated %>%
+    athaliana_integrated <- athaliana_integrated %>%
                              harmony::RunHarmony(dim_name)
-    harmony_embeddings <- Seurat::Embeddings(athalina_integrated, "harmony")
+    harmony_embeddings <- Seurat::Embeddings(athaliana_integrated, "harmony")
 
     if (!is.na(vis_option)) {
-        seurat_dim_violin_plot(athaliana, "harmony", "harmony_1", "dataset",
+        seurat_dim_violin_plot(athaliana_integrated, "harmony", 
+            "harmony_1", "dataset",
             paste(out_dir, paste("violin-harmony",
                     save_prefix, ".", img_option, sep = ""), sep = "/"))
-        athalina_integrated <- if (vis_option == "umap") {
-            harmony_combined_umap(athaliana, out_dir, "harmony",
+        athaliana_integrated <- if (vis_option == "umap") {
+            harmony_combined_umap(athaliana_integrated, out_dir, "harmony",
                                   1:20, img_option, save_prefix)
         } else if (vis_option == "tsne") {
-            harmony_combined_tsne(athaliana, out_dir, "harmony",
+            harmony_combined_tsne(athaliana_integrated, out_dir, "harmony",
                                   1:20, img_option, save_prefix)
-    } else {
-                athalina_integrated
+        } else {
+            athaliana_integrated
         }
     }
 
     if (save_option) {
-        save(athalina_integrated, harmony_embeddings, file = paste(out_dir, "/",
+        save_suffix=""
+        save(athaliana_integrated, harmony_embeddings, file = paste(out_dir, "/",
             "Harmony-processing-", save_suffix, ".Rdata", sep = ""))
     }
-    athalina_integrated
+    athaliana_integrated
 }
 
-harmony_find_markers <- function(athalina_integrated, out_dir, vis_option,
+harmony_find_markers <- function(athaliana_integrated, out_dir, vis_option,
                              img_option, test_option, out_prefix,
                              all_markers_file, dot_markers_file) {
     if (!(is.na(all_markers_file))) {
         cat("Generating All Markers ... \n")
-        mkdf <- Seurat::FindAllMarkers(athalina_integrated,
+        mkdf <- Seurat::FindAllMarkers(athaliana_integrated,
                                       test.use = test_option)
         write.table(mkdf, all_markers_file, row.names = FALSE, sep = "\t")
     }
@@ -121,7 +125,7 @@ harmony_find_markers <- function(athalina_integrated, out_dir, vis_option,
             gdf <- read.table(dxf, header = T, sep = "\t", stringsAsFactors = F)
             genes_plot <- gdf$ID
             pfx <- gsub("\\.tsv", "", basename(dxf))
-            npresent <- genes_plot %in% rownames(athalina_integrated)
+            npresent <- genes_plot %in% rownames(athaliana_integrated)
             cat(dxf, pfx, length(genes_plot), sum(npresent), sum(!npresent),
                 "\n")
             if (sum(npresent) > 0) {
@@ -129,13 +133,13 @@ harmony_find_markers <- function(athalina_integrated, out_dir, vis_option,
                 dot_fname <- paste(out_dir, paste(pfx, "-dot-markers-harmony",
                                    out_prefix, ".", img_option, sep = ""),
                                     sep = "/")
-                px <- Seurat::DotPlot(athaliana, features = genes_plot) +
+                px <- Seurat::DotPlot(athaliana_integrated, features = genes_plot) +
                         ggplot2::ggtitle(dxf)
                 ggplot2::ggsave(dot_fname, px, width = 16, height = 8)
             }
         }
     }
-    athalina_integrated
+    athaliana_integrated
 }
 
 #' @export
@@ -144,16 +148,16 @@ harmony_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
                             inc_list_file, exec_list_file, robject_file,
                             gen_markers, dot_markers_file) {
 
-    athalina_integrated <- if (!is.na(robject_file)) {
+    athaliana_integrated <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
         load(robject_file)
-        athalina_integrated
+        athaliana_integrated
     } else {
         harmony_integrate(root_dir, data_file, out_dir, qc_flag, vis_option,
                           img_option, save_option, "",
                           inc_list_file, exec_list_file)
     }
-    print(athalina_integrated@reductions)
+    print(athaliana_integrated@reductions)
 
     all_markers_file <- if (gen_markers) {
         paste(out_dir, paste(vis_option, "-harmony-markers.tsv", sep = ""),
@@ -162,9 +166,9 @@ harmony_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
      NA
     }
 
-    harmony_find_markers(athalina_integrated, out_dir, vis_option, img_option,
+    harmony_find_markers(athaliana_integrated, out_dir, vis_option, img_option,
         test_option, "", all_markers_file, dot_markers_file)
 
-    athalina_integrated
+    athaliana_integrated
 
 }

@@ -366,7 +366,7 @@ seurat_find_markers <- function(athalina_integrated, out_dir, vis_option,
                             out_prefix, ".", img_option, sep = ""), sep = "/")
                 px <- Seurat::DotPlot(athaliana_integrated,
                                       features = genes_plot) +
-                            ggtitle(pfx)
+                            ggplot2::ggtitle(pfx)
                 ggplot2::ggsave(dot_fname, px, width = 16, height = 8)
             }
         }

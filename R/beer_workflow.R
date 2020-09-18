@@ -102,11 +102,11 @@ beer_find_markers <- function(athalina_integrated, out_dir, vis_option,
             if (sum(npresent) > 0) {
                 genes_plot <- genes_plot[npresent]
                 dot_fname <- paste(out_dir, paste(pfx,
-                  "-beer-dot-markers-seurat", out_perfix, ".",
+                  "-beer-dot-markers-seurat", out_prefix, ".",
                    img_option, sep = ""), sep = "/")
                 px <- Seurat::DotPlot(athalina_integrated,
                                      features = genes_plot) +
-                  ggtitle(pfx)
+                  ggplot2::ggtitle(pfx)
                 ggplot2::ggsave(dot_fname, px, width = 16, height = 8)
             }
         }

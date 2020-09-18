@@ -16,7 +16,9 @@ run_cluster_analysis <- function(in_args = NULL) {
     # Parse the command line arguments
     in_args <- if (is.null(in_args)) {
             commandArgs(trailingOnly = TRUE)
-        }
+    } else {
+        in_args
+    }
     argv <- argparser::parse_args(p, in_args)
     # Run top1 and top2 clusters
     bdf <- top1_top2_clusters(argv$known_mg_file, argv$predict_mg_file)
@@ -47,7 +49,7 @@ run_beer_cluster <- function(in_args=NULL) {
             help = "Output image option should be one png/pdf ",
             short = "-g", default = "png")
     p <- argparser::add_argument(p, "--test",
-            help = "Output image option should be one wilcox/roc ",
+            help = "Markers test option should be one wilcox/roc ",
             short = "-t", default = "wilcox")
     p <- argparser::add_argument(p, "--save",
             help = "Save Intermediate Objects", short = "-s", flag = TRUE)
@@ -69,9 +71,13 @@ run_beer_cluster <- function(in_args=NULL) {
             short = "-d", type = "character", default = NA)
 
     # Parse the command line arguments
+    print(in_args)
     in_args <- if (is.null(in_args)) {
         commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
     }
+    print(in_args)
     argv <- argparser::parse_args(p, in_args)
 
     if (!((argv$vis == "tsne" || argv$vis == "umap") &&
@@ -136,8 +142,8 @@ run_beer_cluster_recurse <- function(in_args=NULL) {
           help = "Output image option should be one png/pdf ",
           short = "-g", default = "pdf")
     p <- argparser::add_argument(p, "--test",
-          help = "Output image option should be one wilcox/roc ",
-          short = "-t", default = "wilcox")
+            help = "Markers test option should be one wilcox/roc ",
+            short = "-t", default = "wilcox")
     p <- argparser::add_argument(p, "--save",
           help = "Save Intermediate Objects", short = "-s", flag = TRUE)
     p <- argparser::add_argument(p, "--markers_file",
@@ -152,6 +158,8 @@ run_beer_cluster_recurse <- function(in_args=NULL) {
     # Parse the command line arguments
     in_args <- if (is.null(in_args)) {
         commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
     }
     argv <- argparser::parse_args(p, in_args)
 
@@ -222,6 +230,11 @@ run_combat_cluster <- function(in_args=NULL) {
     p <- argparser::add_argument(p, "--img",
           help = "Output image option should be one png/pdf ",
           short = "-g", default = "png")
+    p <- argparser::add_argument(p, "--test",
+            help = "Markers test option should be one wilcox/roc ",
+            short = "-t", default = "wilcox")
+    p <- argparser::add_argument(p, "--save",
+          help = "Save Intermediate Objects", short = "-s", flag = TRUE)
     p <- argparser::add_argument(p, "--exc [glist]",
           help = "File containing list of inc. genes (default:None)",
           short = "-e", type = "character", default = NA)
@@ -240,14 +253,35 @@ run_combat_cluster <- function(in_args=NULL) {
     # Parse the command line arguments
     in_args <- if (is.null(in_args)) {
         commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
     }
     argv <- argparser::parse_args(p, in_args)
 
+    cat("",
+        "Root dir               : ", argv$root_dir, "\n",
+        "Data file              : ", argv$data_file_csv, "\n",
+        "Output dir             : ", argv$out_dir, "\n",
+        "QC Flag                : ", argv$qc, "\n",
+        "Visualization Opt      : ", argv$vis, "\n",
+        "Image Option           : ", argv$img, "\n",
+        "Test Option            : ", argv$test, "\n",
+        "Save BEER Objects      : ", argv$save, "\n",
+        "Included Genes list    : ", argv$inc, "\n",
+        "Execluded Genes list   : ", argv$exc, "\n",
+        "Load Objects from file : ", argv$load, "\n",
+        "Generate Markers Flag  : ", argv$gen_markers, "\n",
+        "Dot Markers List file  : ", argv$dot_markers, "\n")
+
     if ((argv$vis == "tsne" || argv$vis == "umap") &&
         (argv$img == "png" || argv$img == "pdf")) {
-        combat_cluster(argv$root_dir, argv$data_file_csv,
+      # (root_dir, data_file, out_dir, qc_flag, vis_option,
+      #          img_option, test_option, save_option, inc_list_file, 
+      #   exec_list_file, gen_markers, 
+      #   dot_markers_file)
+       combat_cluster(argv$root_dir, argv$data_file_csv,
                        argv$out_dir, argv$qc, argv$vis, argv$img,
-                       argv$inc, argv$exec,
+                       argv$test, argv$save, argv$inc, argv$exec,
                        argv$gen_markers, argv$dot_markers)
     } else {
         print("Invalid image/visualization option.")
@@ -306,6 +340,8 @@ run_harmony_cluster <- function(in_args=NULL) {
     # Parse the command line arguments
     in_args <- if (is.null(in_args)) {
         commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
     }
     argv <- argparser::parse_args(p, in_args)
 
@@ -335,7 +371,7 @@ run_harmony_cluster <- function(in_args=NULL) {
     harmony_cluster(argv$root_dir, argv$data_file_csv,
                     argv$out_dir, argv$qc, argv$vis, argv$img,
                     argv$test, argv$save, argv$inc, argv$exec,
-                    arv$load, argv$gen_markers, argv$dot_markers)
+                    argv$load, argv$gen_markers, argv$dot_markers)
 
 
 }
@@ -369,6 +405,8 @@ run_qc_workflow <- function(in_args=NULL) {
     # Parse the command line arguments
     in_args <- if (is.null(in_args)) {
         commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
     }
     argv <- argparser::parse_args(p, in_args)
 
@@ -412,6 +450,8 @@ run_scater_plot <- function(in_args=NULL) {
     # Parse the command line arguments
     in_args <- if (is.null(in_args)) {
         commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
     }
     argv <- argparser::parse_args(p, in_args)
 
@@ -456,6 +496,8 @@ run_scran_normalize <- function(in_args=NULL) {
     # Parse the command line arguments
     in_args <- if (is.null(in_args)) {
         commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
     }
     argv <- argparser::parse_args(p, in_args)
     if (argv$img == "png" || argv$img == "pdf") {
@@ -510,6 +552,8 @@ run_seurat_cluster <- function(in_args=NULL) {
     # Parse the command line arguments
     in_args <- if (is.null(in_args)) {
         commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
     }
     argv <- argparser::parse_args(p, in_args)
 
@@ -545,6 +589,8 @@ run_seurat_qc <- function(in_args=NULL) {
     # Parse the command line arguments
     in_args <- if (is.null(in_args)) {
         commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
     }
     argv <- argparser::parse_args(p, in_args)
 
@@ -581,6 +627,8 @@ run_subset_market <- function(in_args=NULL) {
     # Parse the command line arguments
     in_args <- if (is.null(in_args)) {
         commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
     }
 
     if (length(in_args) == 5) {
@@ -615,6 +663,8 @@ run_subset_market_sparse <- function(in_args=NULL) {
     # Parse the command line arguments
     in_args <- if (is.null(in_args)) {
         commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
     }
 
     if (length(in_args) == 5) {
