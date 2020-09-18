@@ -534,6 +534,13 @@ run_seurat_cluster <- function(in_args=NULL) {
     p <- argparser::add_argument(p, "--img",
            help = "Output image option should be one png/pdf ",
            short = "-g", default = "png")
+    p <- argparser::add_argument(p, "--test",
+            help = "Output image option should be one wilcox/roc ",
+            short = "-t", default = "roc")
+    p <- argparser::add_argument(p, "--save",
+            help = "Save Intermediate Objects", short = "-s", flag = TRUE)
+    # p <- argparser::add_argument(p, "--load", help = "Load Objects from File",
+    #         short = "-l", type = "character", default = NA)
     p <- argparser::add_argument(p, "--exc [glist]",
            help = "File containing list of inc. genes (default:None)",
            short = "-e", type = "character", default = NA)
@@ -561,7 +568,7 @@ run_seurat_cluster <- function(in_args=NULL) {
         (argv$img == "png" || argv$img == "pdf")) {
         seurat_cluster(argv$root_dir, argv$data_file_csv,
                        argv$out_dir, argv$qc, argv$vis, argv$img,
-                       argv$inc, argv$exc,
+                       argv$test, argv$save, argv$inc, argv$exc,
                        argv$gen_markers, argv$dot_markers)
     } else {
         print("Invalid image/visualization option.")
