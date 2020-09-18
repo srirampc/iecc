@@ -539,8 +539,8 @@ run_seurat_cluster <- function(in_args=NULL) {
             short = "-t", default = "roc")
     p <- argparser::add_argument(p, "--save",
             help = "Save Intermediate Objects", short = "-s", flag = TRUE)
-    # p <- argparser::add_argument(p, "--load", help = "Load Objects from File",
-    #         short = "-l", type = "character", default = NA)
+    p <- argparser::add_argument(p, "--load", help = "Load Objects from File",
+             short = "-l", type = "character", default = NA)
     p <- argparser::add_argument(p, "--exc [glist]",
            help = "File containing list of inc. genes (default:None)",
            short = "-e", type = "character", default = NA)
@@ -569,7 +569,7 @@ run_seurat_cluster <- function(in_args=NULL) {
         seurat_cluster(argv$root_dir, argv$data_file_csv,
                        argv$out_dir, argv$qc, argv$vis, argv$img,
                        argv$test, argv$save, argv$inc, argv$exc,
-                       argv$gen_markers, argv$dot_markers)
+                       argv$load, argv$gen_markers, argv$dot_markers)
     } else {
         print("Invalid image/visualization option.")
         print(p)

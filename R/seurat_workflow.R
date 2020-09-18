@@ -336,7 +336,7 @@ seurat_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
         }
     }
     if (save_option) {
-        save(athalina_integrated, file = paste(out_dir, "/",
+        save(athaliana_integrated, file = paste(out_dir, "/",
             "Seurat-processing-", save_suffix, ".Rdata", sep = ""))
     }
     athaliana_integrated
