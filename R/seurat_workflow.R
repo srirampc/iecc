@@ -1,7 +1,7 @@
 #' @importFrom magrittr "%>%"
 
 create_seurat_object <- function(data_combmat, data_batch_names,
-                     normalize = TRUE, project = "ATHSC", dim_name = "dataset",
+                     normalize = TRUE, project = "INTGSC", dim_name = "dataset",
                      mincells = 5, nfeat = 2000, npcs = 20) {
     data_sobj <- Seurat::CreateSeuratObject(counts = data_combmat,
                                project = project, min.cells = mincells)
@@ -107,10 +107,10 @@ combined_seurat_object <- function(data_mlist, short_names, normalize = TRUE,
 }
 
 
-integrate_seurat_objects <- function(athaliana_sobj, anc_feat, ndims = 1:30) {
-    athaliana_anchors <- Seurat::FindIntegrationAnchors(
-        object.list = athaliana_sobj, anchor.features = anc_feat, dims = ndims)
-    Seurat::IntegrateData(anchorset = athaliana_anchors, dims = ndims)
+integrate_seurat_objects <- function(seurat_obj_lst, anc_feat, ndims = 1:30) {
+    integ_anchors <- Seurat::FindIntegrationAnchors(
+        object.list = seurat_obj_lst, anchor.features = anc_feat, dims = ndims)
+    Seurat::IntegrateData(anchorset = integ_anchors, dims = ndims)
 }
 
 #" @export
@@ -236,79 +236,87 @@ seurat_dim_violin_plot <- function(sobj, reduce_by, feats, group,
 }
 
 cluster_umap_seurat <- function(data_sobj, reduce_by, resolution = 0.5,
-                                dims = 1:20) {
+                                dims = 1:20, clust_algorithm = 1) {
     data_sobj <- data_sobj %>% Seurat::RunUMAP(reduction = reduce_by,
                                                dims = dims)
     data_sobj <- data_sobj %>% Seurat::FindNeighbors(reduction = reduce_by,
                                                     dims = dims)
-    data_sobj <- data_sobj %>% Seurat::FindClusters(resolution = resolution)
+    data_sobj <- data_sobj %>% Seurat::FindClusters(resolution = resolution,
+                                                    algorithm = clust_algorithm)
     data_sobj <- data_sobj %>% identity()
     data_sobj
 }
 
 
 cluster_tsne_seurat <- function(data_sobj, reduce_by, resolution = 0.5,
-                                dims = 1:20) {
+                                dims = 1:20, clust_algorithm = 1) {
     data_sobj <- data_sobj %>% Seurat::RunTSNE(reduction = reduce_by,
                                                dims = dims)
     data_sobj <- data_sobj %>% Seurat::FindNeighbors(reduction = reduce_by,
                                                     dims = dims)
-    data_sobj <- data_sobj %>% Seurat::FindClusters(resolution = resolution)
+    data_sobj <- data_sobj %>% Seurat::FindClusters(resolution = resolution,
+                                                    algorithm = clust_algorithm)
     data_sobj <- data_sobj %>% identity()
     data_sobj
 }
 
 
 
-seurat_combined_umap <- function(athaliana, out_dir, reduce_by = "pca",
-                        dims = 1:30, img_option = "png", out_suffix = "") {
+seurat_combined_umap <- function(seurat_object, out_dir, reduce_by = "pca",
+                        dims = 1:30, clust_algorithm = 1,
+                        img_option = "png", out_suffix = "") {
     #
-    athaliana <- cluster_umap_seurat(athaliana, reduce_by, 0.5, dims)
+    seurat_object <- cluster_umap_seurat(seurat_object, reduce_by, 0.5, dims,
+                                     clust_algorithm)
     #
-    print(athaliana@reductions)
-    seurat_dim_plot(athaliana, reduce_by = "umap", group = "dataset",
+    print(seurat_object@reductions)
+    seurat_dim_plot(seurat_object, reduce_by = "umap", group = "dataset",
              split = "dataset", width = 10, height = 4,
              out_file = paste(out_dir, paste(reduce_by,
                 "-seurat-umap-grouped", out_suffix, ".",
                      img_option,  sep = ""), sep = "/"))
     #
-    seurat_dim_plot(athaliana, reduce_by = "umap", group = NULL, label = TRUE,
+    seurat_dim_plot(
+        seurat_object, reduce_by = "umap", group = NULL, label = TRUE,
         width = 6, height = 4, out_file = paste(out_dir, paste(reduce_by,
             "-seurat-umap-integrated", out_suffix, ".",
                      img_option,  sep = ""), sep = "/"))
-    athaliana
+    seurat_object
 }
 
 
-seurat_combined_tsne <- function(athaliana, out_dir, reduce_by = "pca",
-    dims = 1:30, img_option = "png", out_suffix = "") {
+seurat_combined_tsne <- function(seurat_object, out_dir, reduce_by = "pca",
+                                 dims = 1:30, clust_algorithm = 1,
+                                 img_option = "png", out_suffix = "") {
     #
-    athaliana <- cluster_tsne_seurat(athaliana, reduce_by, 0.5, dims)
+    seurat_object <- cluster_tsne_seurat(seurat_object, reduce_by, 0.5, dims,
+                                     clust_algorithm)
     #
-    print(athaliana@reductions)
-    seurat_dim_plot(athaliana, reduce_by = "tsne", group = "dataset",
+    print(seurat_object@reductions)
+    seurat_dim_plot(seurat_object, reduce_by = "tsne", group = "dataset",
              split = "dataset", width = 10, height = 4,
              out_file = paste(out_dir, paste(reduce_by,
                 "-seurat-tsne-grouped", out_suffix, ".",
                      img_option,  sep = ""), sep = "/"))
     #
-    seurat_dim_plot(athaliana, reduce_by = "tsne", group = NULL, label = TRUE,
+    seurat_dim_plot(
+        seurat_object, reduce_by = "tsne", group = NULL, label = TRUE,
         width = 6, height = 4, out_file = paste(out_dir, paste(reduce_by,
             "-seurat-tsne-integrated.", out_suffix, ".",
                      img_option,  sep = ""), sep = "/"))
-    athaliana
+    seurat_object
 }
 
 seurat_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
                            img_option, save_option, save_suffix,
-                           inc_list_file, exec_list_file) {
+                           inc_list_file, exec_list_file, clust_algorithm) {
     data_df <- read.csv(data_file, header = TRUE, stringsAsFactors = FALSE)
     print(head(data_df))
     expt_dir_paths <- data_df[, "dir.paths"]
     short_names <- data_df[, "short.names"]
     project_names <- data_df[, "project.names"]
 
-    athaliana_sobj <- if (as.logical(qc_flag)) {
+    seurat_obj_lst <- if (as.logical(qc_flag)) {
         qcload_10x_seurat_objects_union(root_dir, expt_dir_paths,
                             project_names, short_names, qc_normalize_matrix,
                             include_genes_file, exclude_genes_file)
@@ -317,38 +325,38 @@ seurat_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
                                 short_names)
     }
 
-    athaliana_integrated <- integrate_seurat_objects(athaliana_sobj, 16000)
-    Seurat::DefaultAssay(athaliana_integrated) <- "integrated"
-    print(athaliana_integrated)
+    integrated_sobject <- integrate_seurat_objects(seurat_obj_lst, 16000)
+    Seurat::DefaultAssay(integrated_sobject) <- "integrated"
+    print(integrated_sobject)
     # Run the standard workflow for visualization and clustering
-    athaliana_integrated <- Seurat::ScaleData(athaliana_integrated,
+    integrated_sobject <- Seurat::ScaleData(integrated_sobject,
                                               verbose = FALSE)
-    athaliana_integrated <- Seurat::RunPCA(athaliana_integrated, npcs = 30,
+    integrated_sobject <- Seurat::RunPCA(integrated_sobject, npcs = 30,
                                            verbose = FALSE)
 
     if (!is.na(vis_option)) {
         if (vis_option == "umap") {
-            athaliana_integrated <- seurat_combined_umap(athaliana_integrated,
-                out_dir, "pca", 1:30, img_option, save_suffix)
+            integrated_sobject <- seurat_combined_umap(integrated_sobject,
+                out_dir, "pca", 1:30, clust_algorithm, img_option, save_suffix)
         } else if (vis_option == "tsne") {
-            athaliana_integrated <- seurat_combined_tsne(athaliana_integrated,
-                out_dir, "pca", 1:30, img_option, save_suffix)
+            integrated_sobject <- seurat_combined_tsne(integrated_sobject,
+                out_dir, "pca", 1:30, clust_algorithm, img_option, save_suffix)
         }
     }
     if (save_option) {
-        save(athaliana_integrated, file = paste(out_dir, "/",
+        save(integrated_sobject, file = paste(out_dir, "/",
             "Seurat-processing-", save_suffix, ".Rdata", sep = ""))
     }
-    athaliana_integrated
+    integrated_sobject
 }
 
-seurat_find_markers <- function(athalina_integrated, out_dir, vis_option,
+seurat_find_markers <- function(integrated_sobject, out_dir, vis_option,
                              img_option, test_option, out_prefix,
                              all_markers_file, dot_markers_file) {
 
     if (!(is.na(all_markers_file))) {
         cat("Generating All Markers ... \n")
-        mkdf <- Seurat::FindAllMarkers(athaliana_integrated,
+        mkdf <- Seurat::FindAllMarkers(integrated_sobject,
                                       test.use = test_option)
         write.table(mkdf, all_markers_file, row.names = FALSE, sep = "\t")
     }
@@ -359,12 +367,12 @@ seurat_find_markers <- function(athalina_integrated, out_dir, vis_option,
             gdf <- read.table(dxf, header = T, sep = "\t", stringsAsFactors = F)
             genes_plot <- gdf$ID
             pfx <- gsub("\\.tsv", "", basename(dxf))
-            npresent <- genes_plot %in% rownames(athalina_integrated)
+            npresent <- genes_plot %in% rownames(integrated_sobject)
             cat(dxf, pfx, sum(npresent), sum(!npresent), "\n")
             if (sum(npresent) > 0) {
-                dot_fname <- paste(out_dir, paste(pfx, "-dot-markers-seurat.",
+                dot_fname <- paste(out_dir, paste(pfx, "-dot-markers-seurat-",
                             out_prefix, ".", img_option, sep = ""), sep = "/")
-                px <- Seurat::DotPlot(athaliana_integrated,
+                px <- Seurat::DotPlot(integrated_sobject,
                                       features = genes_plot) +
                             ggplot2::ggtitle(pfx)
                 ggplot2::ggsave(dot_fname, px, width = 16, height = 8)
@@ -378,28 +386,31 @@ seurat_find_markers <- function(athalina_integrated, out_dir, vis_option,
 #' @export
 seurat_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
                            img_option, test_option, save_option,
-                           include_genes_file, exclude_genes_file, robject_file,
+                           include_genes_file, exclude_genes_file,
+                           clust_algorithm, robject_file,
                            gen_markers, dot_markers_file) {
-    athalina_integrated <- if (!is.na(robject_file)) {
+    clust_suffix <- paste("Clust-Algo-", clust_algorithm, sep="")
+    integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
         load(robject_file)
-        athalina_integrated
+        integrated_sobject
     } else {
         seurat_integrate(root_dir, data_file, out_dir, qc_flag, vis_option,
-                         img_option, save_option, "",
-                         inc_list_file, exec_list_file)
+                         img_option, save_option, clust_suffix,
+                         inc_list_file, exec_list_file, clust_algorithm)
     }
-    print(athalina_integrated@reductions)
+    print(integrated_sobject@reductions)
 
     all_markers_file <- if (gen_markers) {
-         paste(out_dir, paste(vis_option, "-seurat-markers.tsv", sep = ""),
+         paste(out_dir, paste(vis_option, "-seurat-markers-", clust_suffix,
+                              ".tsv", sep = ""),
                sep = "/")
     } else {
      NA
     }
 
-    seurat_find_markers(athalina_integrated, out_dir, vis_option, img_option,
-        test_option, "", all_markers_file, dot_markers_file)
+    seurat_find_markers(integrated_sobject, out_dir, vis_option, img_option,
+        test_option, clust_suffix, all_markers_file, dot_markers_file)
 
-    athalina_integrated
+    integrated_sobject
 }

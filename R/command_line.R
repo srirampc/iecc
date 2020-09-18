@@ -61,6 +61,9 @@ run_beer_cluster <- function(in_args=NULL) {
     p <- argparser::add_argument(p, "--inc [glist]",
             help = "File containing list of exc. genes (default:None)",
             short = "-i", type = "character", default = NA)
+    p <- argparser::add_argument(p, "--clust_algorithm",
+            help = "Clust. Algorithm", short = "-c",
+            type = "integer", default = 1)
     p <- argparser::add_argument(p, "--gen_markers",
             help = "Flag to indicate to genreate all markers",
             short = "-m", flag = TRUE)
@@ -100,6 +103,7 @@ run_beer_cluster <- function(in_args=NULL) {
         "Included Genes list    : ", argv$inc, "\n",
         "Execluded Genes list   : ", argv$exc, "\n",
         "Load Objects from file : ", argv$load, "\n",
+        "Clustering Algorithm   : ", argv$clust_algorithm, "\n",
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
         "Dot Markers List file  : ", argv$dot_markers, "\n")
 
@@ -110,7 +114,7 @@ run_beer_cluster <- function(in_args=NULL) {
 
     beer_cluster(argv$root_dir, argv$data_file_csv,
                 argv$out_dir, argv$qc, argv$vis, argv$img,
-                argv$test, argv$save, argv$inc, argv$exc,
+                argv$test, argv$save, argv$inc, argv$exc, argv$clust_algorithm,
                 argv$load, argv$gen_markers, argv$dot_markers)
 
 }
@@ -276,8 +280,8 @@ run_combat_cluster <- function(in_args=NULL) {
     if ((argv$vis == "tsne" || argv$vis == "umap") &&
         (argv$img == "png" || argv$img == "pdf")) {
       # (root_dir, data_file, out_dir, qc_flag, vis_option,
-      #          img_option, test_option, save_option, inc_list_file, 
-      #   exec_list_file, gen_markers, 
+      #          img_option, test_option, save_option, inc_list_file,
+      #   exec_list_file, gen_markers,
       #   dot_markers_file)
        combat_cluster(argv$root_dir, argv$data_file_csv,
                        argv$out_dir, argv$qc, argv$vis, argv$img,
@@ -328,6 +332,9 @@ run_harmony_cluster <- function(in_args=NULL) {
     p <- argparser::add_argument(p, "--inc [glist]",
           help = "File containing list of exc. genes (default:None)",
           short = "-i", type = "character", default = NA)
+    p <- argparser::add_argument(p, "--clust_algorithm",
+                 help = "Clust. Algorithm", short = "-c",
+                 type = "integer", default = 1)
     p <- argparser::add_argument(p, "--gen_markers",
           help = "Flag to indicate to genreate all markers",
           short = "-m", flag = TRUE)
@@ -365,13 +372,13 @@ run_harmony_cluster <- function(in_args=NULL) {
         "Included Genes list    : ", argv$inc, "\n",
         "Execluded Genes list   : ", argv$exc, "\n",
         "Load Objects from file : ", argv$load, "\n",
+        "Clustering Algorithm   : ", argv$clust_algorithm, "\n",
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
         "Dot Markers List file  : ", argv$dot_markers, "\n")
 
-    harmony_cluster(argv$root_dir, argv$data_file_csv,
-                    argv$out_dir, argv$qc, argv$vis, argv$img,
-                    argv$test, argv$save, argv$inc, argv$exec,
-                    argv$load, argv$gen_markers, argv$dot_markers)
+    harmony_cluster(argv$root_dir, argv$data_file_csv, argv$out_dir, argv$qc,
+            argv$vis, argv$img, argv$test, argv$save, argv$inc, argv$exec,
+            argv$clust_algorithm, argv$load, argv$gen_markers, argv$dot_markers)
 
 
 }
@@ -547,6 +554,9 @@ run_seurat_cluster <- function(in_args=NULL) {
     p <- argparser::add_argument(p, "--inc [glist]",
            help = "File containing list of exc. genes (default:None)",
            short = "-i", type = "character", default = NA)
+    p <- argparser::add_argument(p, "--clust_algorithm",
+             help = "Clust. Algorithm", short = "-c",
+             type = "integer", default = 1)
     p <- argparser::add_argument(p, "--gen_markers",
            help = "Flag to indicate to genreate all markers",
            short = "-m", flag = TRUE)
@@ -564,11 +574,29 @@ run_seurat_cluster <- function(in_args=NULL) {
     }
     argv <- argparser::parse_args(p, in_args)
 
+
+    cat("",
+        "Root dir               : ", argv$root_dir, "\n",
+        "Data file              : ", argv$data_file_csv, "\n",
+        "Output dir             : ", argv$out_dir, "\n",
+        "QC Flag                : ", argv$qc, "\n",
+        "Visualization Opt      : ", argv$vis, "\n",
+        "Image Option           : ", argv$img, "\n",
+        "Test Option            : ", argv$test, "\n",
+        "Save BEER Objects      : ", argv$save, "\n",
+        "Included Genes list    : ", argv$inc, "\n",
+        "Execluded Genes list   : ", argv$exc, "\n",
+        "Load Objects from file : ", argv$load, "\n",
+        "Clustering Algorithm   : ", argv$clust_algorithm, "\n",
+        "Generate Markers Flag  : ", argv$gen_markers, "\n",
+        "Dot Markers List file  : ", argv$dot_markers, "\n")
+
     if ((argv$vis == "tsne" || argv$vis == "umap") &&
         (argv$img == "png" || argv$img == "pdf")) {
         seurat_cluster(argv$root_dir, argv$data_file_csv,
                        argv$out_dir, argv$qc, argv$vis, argv$img,
                        argv$test, argv$save, argv$inc, argv$exc,
+                       argv$clust_algorithm,
                        argv$load, argv$gen_markers, argv$dot_markers)
     } else {
         print("Invalid image/visualization option.")

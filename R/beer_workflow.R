@@ -1,8 +1,10 @@
 
 beer_combined_umap <- function(seruat_obj, out_dir, reduce_by, dims,
+                               clust_algorithm = 1,
                               img_option = "png", out_suffix = "") {
     #
-    seruat_obj <- cluster_umap_seurat(seruat_obj, reduce_by, 0.5, dims)
+    seruat_obj <- cluster_umap_seurat(seruat_obj, reduce_by, 0.5, dims,
+                                      clust_algorithm)
     #
     print(seruat_obj@reductions)
     seurat_dim_plot(seruat_obj, reduce_by = "umap", group = "dataset",
@@ -21,9 +23,11 @@ beer_combined_umap <- function(seruat_obj, out_dir, reduce_by, dims,
 
 
 beer_combined_tsne <- function(seruat_obj, out_dir, reduce_by, dims,
+                               clust_algorithm = 1,
                               img_option = "png", out_suffix = "") {
     #
-    seruat_obj <- cluster_tsne_seurat(seruat_obj, reduce_by, 0.5, dims)
+    seruat_obj <- cluster_tsne_seurat(seruat_obj, reduce_by, 0.5, dims,
+                                      clust_algorithm)
     #
     print(seruat_obj@reductions)
     seurat_dim_plot(seruat_obj, reduce_by = "tsne", group = "dataset",
@@ -42,7 +46,8 @@ beer_combined_tsne <- function(seruat_obj, out_dir, reduce_by, dims,
 
 beer_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
                            img_option, save_option, save_suffix,
-                           inc_list_file, exec_list_file) {
+                           inc_list_file, exec_list_file,
+                           clust_algorithm) {
 
     data_df <- read.csv(data_file, header = TRUE, stringsAsFactors = FALSE)
     print(head(data_df))
@@ -61,31 +66,33 @@ beer_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     athaliana_combmat <- clst[[1]]
     athaliana_batch_names <- clst[[2]]
     beer_obj <- BEER::BEER(athaliana_combmat, athaliana_batch_names)
-    athalina_integrated <- beer_obj$seurat
-    athalina_integrated@meta.data["dataset"] <- athaliana_batch_names
+    integrated_sobject <- beer_obj$seurat
+    integrated_sobject@meta.data["dataset"] <- athaliana_batch_names
 
     if (vis_option == "umap") {
-        athalina_integrated <- beer_combined_umap(athalina_integrated,
-            out_dir, "pca", (beer_obj)$select, img_option, save_suffix)
+        integrated_sobject <- beer_combined_umap(integrated_sobject,
+            out_dir, "pca", (beer_obj)$select, clust_algorithm,
+            img_option, save_suffix)
     } else if (vis_option == "tsne") {
-        athalina_integrated <- beer_combined_tsne(athalina_integrated,
-           out_dir, "pca", (beer_obj)$select, img_option, save_suffix)
+        integrated_sobject <- beer_combined_tsne(integrated_sobject,
+           out_dir, "pca", (beer_obj)$select, clust_algorithm,
+           img_option, save_suffix)
     }
 
     if (save_option) {
-        save(clst, beer_obj, athalina_integrated, file = paste(out_dir, "/",
+        save(clst, beer_obj, integrated_sobject, file = paste(out_dir, "/",
             "BEER-processing-", save_suffix, ".Rdata", sep = ""))
     }
-    athalina_integrated
+    integrated_sobject
 }
 
-beer_find_markers <- function(athalina_integrated, out_dir, vis_option,
+beer_find_markers <- function(integrated_sobject, out_dir, vis_option,
                              img_option, test_option, out_prefix,
                              all_markers_file, dot_markers_file) {
 
     if (!(is.na(all_markers_file))) {
         cat("Generating All Markers ... \n")
-        mkdf <- Seurat::FindAllMarkers(athalina_integrated,
+        mkdf <- Seurat::FindAllMarkers(integrated_sobject,
                                       test.use = test_option)
         write.table(mkdf, all_markers_file, row.names = FALSE, sep = "\t")
     }
@@ -96,7 +103,7 @@ beer_find_markers <- function(athalina_integrated, out_dir, vis_option,
             gdf <- read.table(dxf, header = T, sep = "\t", stringsAsFactors = F)
             genes_plot <- gdf$ID
             pfx <- gsub("\\.tsv", "", basename(dxf))
-            npresent <- genes_plot %in% rownames(athalina_integrated)
+            npresent <- genes_plot %in% rownames(integrated_sobject)
             cat(dxf, pfx, sum(npresent), sum(!npresent), genes_plot[!npresent],
                 "\n")
             if (sum(npresent) > 0) {
@@ -104,7 +111,7 @@ beer_find_markers <- function(athalina_integrated, out_dir, vis_option,
                 dot_fname <- paste(out_dir, paste(pfx,
                   "-beer-dot-markers-seurat", out_prefix, ".",
                    img_option, sep = ""), sep = "/")
-                px <- Seurat::DotPlot(athalina_integrated,
+                px <- Seurat::DotPlot(integrated_sobject,
                                      features = genes_plot) +
                   ggplot2::ggtitle(pfx)
                 ggplot2::ggsave(dot_fname, px, width = 16, height = 8)
@@ -117,16 +124,18 @@ beer_find_markers <- function(athalina_integrated, out_dir, vis_option,
 #' @export
 beer_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
                         img_option, test_option, save_option, inc_list_file,
-                        exec_list_file, robject_file, gen_markers,
-                        dot_markers_file) {
+                        exec_list_file, clust_algorithm,
+                        robject_file, gen_markers, dot_markers_file) {
 
-    athalina_integrated <- if (!is.na(robject_file)) {
+    clust_suffix=paste("Clust-Algo-", clust_algorithm, sep="")
+    integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
         load(robject_file)
-        athalina_integrated
+        integrated_sobject
     } else {
         beer_integrate(root_dir, data_file, out_dir, qc_flag, vis_option,
-           img_option, save_option, "", inc_list_file, exec_list_file)
+           img_option, save_option, clust_suffix,
+           inc_list_file, exec_list_file, clust_algorithm)
     }
 
 
@@ -135,14 +144,15 @@ beer_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     } else {
      NA
     }
-    beer_find_markers(athalina_integrated, out_dir, vis_option, img_option,
-        test_option, "", all_markers_file, dot_markers_file)
+    beer_find_markers(integrated_sobject, out_dir, vis_option, img_option,
+        test_option, clust_suffix,
+        all_markers_file, dot_markers_file)
 
-    athalina_integrated
+    integrated_sobject
 }
 
 
-beer_cluster_loop <- function(clst, athalina_integrated, subset_list,
+beer_cluster_loop <- function(clst, integrated_sobject, subset_list,
                              ambig_function, known_mg_file, ncells, out_dir,
                              vis_option, img_option, test_option, save_option,
                              save_prefix, markers_file, dot_markers_file) {
@@ -155,30 +165,30 @@ beer_cluster_loop <- function(clst, athalina_integrated, subset_list,
         }
         ematx <- clst[[1]]
         bnames <- clst[[2]]
-        athaliana_sub_matrix <- ematx[, !(athalina_integrated@active.ident %in%
+        athaliana_sub_matrix <- ematx[, !(integrated_sobject@active.ident %in%
             as.character(subset_list))]
-        athaliana_sub_bnames <- bnames[!(athalina_integrated@active.ident %in%
+        athaliana_sub_bnames <- bnames[!(integrated_sobject@active.ident %in%
             as.character(subset_list))]
         # cat('Sub matrix size : ', nround, dim(athaliana_sub_matrix),
         # length(athaliana_sub_bnames))
         beer_obj <- BEER(athaliana_sub_matrix, athaliana_sub_bnames)
-        athalina_integrated <- beer_obj$seurat
-        athalina_integrated@meta.data["dataset"] <- athaliana_sub_bnames
+        integrated_sobject <- beer_obj$seurat
+        integrated_sobject@meta.data["dataset"] <- athaliana_sub_bnames
 
         if (vis_option == "umap") {
-            athalina_integrated <- beer_combined_umap(athalina_integrated,
+            integrated_sobject <- beer_combined_umap(integrated_sobject,
                 out_dir, "pca", (beer_obj)$select, img_option,
                 paste(save_prefix, as.character(nround), sep = ""))
         }
         if (vis_option == "tsne") {
-            athalina_integrated <- beer_combined_tsne(athalina_integrated,
+            integrated_sobject <- beer_combined_tsne(integrated_sobject,
                 out_dir, "pca", (beer_obj)$select, img_option,
                 paste(save_prefix,  as.character(nround), sep = ""))
         }
 
         clst <- list(athaliana_sub_matrix, athaliana_sub_bnames)
         if (save_option) {
-            save(clst, beer_obj, athalina_integrated, file = paste(out_dir,
+            save(clst, beer_obj, integrated_sobject, file = paste(out_dir,
                 "/", "BEER-processing-", save_prefix, nround, ".Rdata",
                 sep = ""))
         }
@@ -186,7 +196,7 @@ beer_cluster_loop <- function(clst, athalina_integrated, subset_list,
         all_markers_file <- paste(out_dir, paste(vis_option, "-beer-markers-",
             save_prefix, nround, ".tsv", sep = ""), sep = "/")
         cat("Generating All Markers", nround, " ... \n")
-        mkdf <- Seurat::FindAllMarkers(athalina_integrated,
+        mkdf <- Seurat::FindAllMarkers(integrated_sobject,
                                        test.use = test_option)
         write.table(mkdf, all_markers_file, row.names = FALSE, sep = "\t")
         bdf <- top1_top2_clusters(known_mg_file, all_markers_file)
@@ -199,11 +209,11 @@ beer_cluster_loop <- function(clst, athalina_integrated, subset_list,
         found_types <- amblst[[2]]
         for (ix in seq_len(length(found_types))) {
             ncells[found_types[ix]] <- ncells[found_types[ix]] +
-                sum(athalina_integrated@active.ident %in%
+                sum(integrated_sobject@active.ident %in%
                     as.character(amb_clusters[ix]))
         }
         cat("LOOP Matrix size : ", nround,
-            length(levels(athalina_integrated@active.ident)),
+            length(levels(integrated_sobject@active.ident)),
             length(amb_clusters), paste(amb_clusters, collapse = ","),
             length(found_types), paste(found_types, collapse = ","),
             dim(clst[[1]]), length(clst[[2]]), ncells, "\n", sep = "\t")
@@ -222,7 +232,7 @@ beer_cluster_recurse <- function(rdata_file, data_file_csv, known_mg_file,
         markers_file <- paste(out_dir, paste(vis_option, "-beer-markers.tsv",
             sep = ""), sep = "/")
         cat("Generating markers file...\n")
-        beer_find_markers(athalina_integrated, out_dir, vis_option,
+        beer_find_markers(integrated_sobject, out_dir, vis_option,
                           impg.option, test_option, markers_file, NA)
     }
 
@@ -239,7 +249,7 @@ beer_cluster_recurse <- function(rdata_file, data_file_csv, known_mg_file,
     amb_clusters <- amblst[[1]]
     found_types <- amblst[[2]]
     for (ix in seq_len(length(found_types))) {
-        ncells[found_types[ix]] <- sum(athalina_integrated@active.ident %in%
+        ncells[found_types[ix]] <- sum(integrated_sobject@active.ident %in%
             as.character(amb_clusters[ix]))
     }
     nround <- 1
@@ -252,19 +262,19 @@ beer_cluster_recurse <- function(rdata_file, data_file_csv, known_mg_file,
         "NONAMBG_CLUSTERS", "NTYPES", "FOUND_TYPES", "MATRIX_SIZE",
         "NUM_CELLS", "TYPE_CELLS", "\n", sep = "\t")
     cat("BLOOP Matrix size : ", nround,
-        length(levels(athalina_integrated@active.ident)),
+        length(levels(integrated_sobject@active.ident)),
         length(amb_clusters), paste(amb_clusters, collapse = ","),
         length(found_types), paste(found_types, collapse = ","),
         dim(clst[[1]]), length(clst[[2]]),
         ncells, "\n", sep = "\t")
     save_prefix <- "R1-"
-    beer_cluster_loop(clst, athalina_integrated, all_assigned, ambig_function,
+    beer_cluster_loop(clst, integrated_sobject, all_assigned, ambig_function,
         known_mg_file, ncells, out_dir, vis_option, img_option, test_option,
         save_option, save_prefix, markers_file, dot_markers_file)
 
 
     save_prefix <- "R2-"
-    beer_cluster_loop(clst, athalina_integrated, unassigned_clusters,
+    beer_cluster_loop(clst, integrated_sobject, unassigned_clusters,
         ambig_function, known_mg_file, ncells, out_dir, vis_option, img_option,
         test_option, save_option, save_prefix, markers_file, dot_markers_file)
 }
