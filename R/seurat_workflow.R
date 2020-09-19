@@ -389,7 +389,7 @@ seurat_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
                            include_genes_file, exclude_genes_file,
                            clust_algorithm, robject_file,
                            gen_markers, dot_markers_file) {
-    clust_suffix <- paste("Clust-Algo-", clust_algorithm, sep="")
+    clust_suffix <- paste("Clust-Algo-", clust_algorithm, sep = "")
     integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
         load(robject_file)

@@ -40,9 +40,9 @@ combat_combined_tsne <- function(seurat_obj, out_dir, reduce_by = "pca",
 
 #' @export
 combat_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
-                           img_option, test_option, save_option, inc_list_file, 
-			   exec_list_file, gen_markers, 
-			   dot_markers_file) {
+                           img_option, test_option, save_option, inc_list_file,
+                           exec_list_file, gen_markers,
+                           dot_markers_file) {
 
     data_df <- read.csv(data_file, header = TRUE, stringsAsFactors = FALSE)
     print(head(data_df))
@@ -70,7 +70,7 @@ combat_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     athaliana_combmat <- as.matrix(athaliana_combmat)
     athaliana_combmat[which(athaliana_combmat < 0)] <- 0
     athaliana_combmat[which(is.na(athaliana_combmat))] <- 0
-    clst = list(athaliana_combmat, athaliana_batch_names) 
+    clst <- list(athaliana_combmat, athaliana_batch_names)
 
     seurat_dobj <- Seurat::CreateSeuratObject(counts = athaliana_combmat,
                                            project = "ATHSC", min.cells = 5)
@@ -94,7 +94,7 @@ combat_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     }
     if (gen_markers) {
         mkdf <- Seurat::FindAllMarkers(athaliana_integrated,
-                                       test.use=test_option)
+                                       test.use = test_option)
         write.table(mkdf, paste(out_dir, paste(vis_option,
                 "-seurat-markers.tsv", sep = ""), sep = "/"),
             row.names = FALSE, sep = "\t")
@@ -126,7 +126,7 @@ combat_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
             }
         }
     }
-    
+
     if (save_option) {
         save(clst, athalina_integrated, file = paste(out_dir, "/",
             "COMBAT-processing-2", ".Rdata", sep = ""))

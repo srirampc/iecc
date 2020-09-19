@@ -127,7 +127,7 @@ beer_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
                         exec_list_file, clust_algorithm,
                         robject_file, gen_markers, dot_markers_file) {
 
-    clust_suffix=paste("Clust-Algo-", clust_algorithm, sep="")
+    clust_suffix <- paste("Clust-Algo-", clust_algorithm, sep = "")
     integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
         load(robject_file)
@@ -171,7 +171,7 @@ beer_cluster_loop <- function(clst, integrated_sobject, subset_list,
             as.character(subset_list))]
         # cat('Sub matrix size : ', nround, dim(athaliana_sub_matrix),
         # length(athaliana_sub_bnames))
-        beer_obj <- BEER(athaliana_sub_matrix, athaliana_sub_bnames)
+        beer_obj <- BEER::BEER(athaliana_sub_matrix, athaliana_sub_bnames)
         integrated_sobject <- beer_obj$seurat
         integrated_sobject@meta.data["dataset"] <- athaliana_sub_bnames
 

@@ -1,10 +1,10 @@
-#install.packages("BiocManager")
+#Should be first install.packages("BiocManager")
 
 install_seurat <- function() {
     BiocManager::install("devtools")
     BiocManager::install("bitops")
     BiocManager::install("Seurat")
-    
+
     BiocManager::install("cowplot")
     BiocManager::install("dplyr")
     BiocManager::install("DropletUtils")
@@ -15,11 +15,8 @@ install_seurat <- function() {
     BiocManager::install("scran")
     BiocManager::install("stringr")
     BiocManager::install("VennDiagram")
-    
-    
+
     devtools::install_github("immunogenomics/harmony")
-    devtools::install_github('satijalab/seurat-data')
-    library(Seurat)
-    library(SeuratData)
-    InstallData("panc8")
+    devtools::install_github("satijalab/seurat-data")
+    SeuratData::InstallData("panc8")
 }

@@ -68,10 +68,10 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     } else {
         load_10x_matrices_union(root_dir, expt_dir_paths, project_names)
     }
-    dim_name="dataset"
+    dim_name <- "dataset"
     integrated_sobject <- combined_seurat_object(expr_mat_list,
                                                   short_names,
-                                                  dim_name=dim_name)
+                                                  dim_name = dim_name)
     if (!is.na(vis_option)) {
         if (vis_option == "umap") {
             harmony_combined_umap(integrated_sobject, out_dir,
@@ -99,10 +99,12 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
                     save_suffix, ".", img_option, sep = ""), sep = "/"))
         integrated_sobject <- if (vis_option == "umap") {
             harmony_combined_umap(integrated_sobject, out_dir, "harmony",
-                                  1:20, clust_algorithm, img_option, save_suffix)
+                                  1:20, clust_algorithm, img_option,
+                                  save_suffix)
         } else if (vis_option == "tsne") {
             harmony_combined_tsne(integrated_sobject, out_dir, "harmony",
-                                  1:20, clust_algorithm, img_option, save_suffix)
+                                  1:20, clust_algorithm, img_option,
+                                  save_suffix)
         } else {
             integrated_sobject
         }
@@ -139,7 +141,8 @@ harmony_find_markers <- function(integrated_sobject, out_dir, vis_option,
                 dot_fname <- paste(out_dir, paste(pfx, "-dot-markers-harmony",
                                    out_suffix, ".", img_option, sep = ""),
                                     sep = "/")
-                px <- Seurat::DotPlot(integrated_sobject, features = genes_plot) +
+                px <- Seurat::DotPlot(integrated_sobject,
+                                      features = genes_plot) +
                         ggplot2::ggtitle(dxf)
                 ggplot2::ggsave(dot_fname, px, width = 16, height = 8)
             }
@@ -154,7 +157,7 @@ harmony_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
                             inc_list_file, exec_list_file, clust_algorithm,
                             robject_file, gen_markers, dot_markers_file) {
 
-    clust_suffix <- paste("Clust-Algo-", clust_algorithm, sep="")
+    clust_suffix <- paste("Clust-Algo-", clust_algorithm, sep = "")
     cat("C", clust_algorithm, clust_suffix)
     integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")

@@ -170,7 +170,7 @@ qc_normalize <- function(expt_full_dir_path, include_genes_file,
 apply_qc_matrix <- function(expt_full_dir_path, include_genes_file,
                             exclude_genes_file) {
     dfx <- apply_qc(expt_full_dir_path, include_genes_file, exclude_genes_file)
-    ctmtx <- counts(dfx)
+    ctmtx <- SingleCellExperiment::counts(dfx)
     print(dim(ctmtx))
     rownames(ctmtx) <- rownames(dfx)
     colnames(ctmtx) <- 1:dim(dfx)[2]
@@ -181,7 +181,7 @@ qc_normalize_matrix <- function(expt_full_dir_path, include_genes_file,
     exclude_genes_file) {
     dfx <- qc_normalize(expt_full_dir_path, include_genes_file,
                         exclude_genes_file)
-    ctmtx <- counts(dfx)
+    ctmtx <- SingleCellExperiment::counts(dfx)
     print(dim(ctmtx))
     rownames(ctmtx) <- rownames(dfx)
     colnames(ctmtx) <- 1:dim(dfx)[2]
