@@ -60,7 +60,7 @@ beer_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
                                   qc_normalize_matrix, inc_list_file,
                                   exec_list_file)
     } else {
-        load_10x_matrices(root_dir, expt_dir_paths, project_names)
+        load_10x_matrices_union(root_dir, expt_dir_paths, project_names)
     }
     clst <- combined_expr_matrix(athaliana_mlist, short_names)
     athaliana_combmat <- clst[[1]]

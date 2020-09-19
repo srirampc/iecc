@@ -52,7 +52,7 @@ combined_pca <- function(seurat_obj, out_dir, image_option = "png") {
 }
 
 harmony_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
-                              img_option, save_option, save_prefix,
+                              img_option, save_option, save_suffix,
                               inc_list_file, exec_list_file,
                               clust_algorithm) {
 
@@ -66,7 +66,7 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
         qcload_10x_matrices_union(root_dir, expt_dir_paths, project_names,
                         qc_normalize_matrix, inc_list_file, exec_list_file)
     } else {
-        load_10x_matrices(root_dir, expt_dir_paths, project_names)
+        load_10x_matrices_union(root_dir, expt_dir_paths, project_names)
     }
     dim_name="dataset"
     integrated_sobject <- combined_seurat_object(expr_mat_list,
@@ -76,16 +76,16 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
         if (vis_option == "umap") {
             harmony_combined_umap(integrated_sobject, out_dir,
                                   "pca", 1:20, clust_algorithm,
-                                  img_option, save_prefix)
+                                  img_option, save_suffix)
         } else if (vis_option == "tsne") {
             harmony_combined_tsne(integrated_sobject, out_dir,
                                   "pca", 1:20, clust_algorithm,
-                                  img_option, save_prefix)
+                                  img_option, save_suffix)
         }
         #
         seurat_dim_violin_plot(integrated_sobject, "pca", "PC_1", "dataset",
                     paste(out_dir, paste("violin-pca-grouped",
-                        save_prefix, ".", img_option, sep = ""), sep = "/"))
+                        save_suffix, ".", img_option, sep = ""), sep = "/"))
     }
 
     integrated_sobject <- integrated_sobject %>%
@@ -96,20 +96,19 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
         seurat_dim_violin_plot(integrated_sobject, "harmony",
             "harmony_1", "dataset",
             paste(out_dir, paste("violin-harmony",
-                    save_prefix, ".", img_option, sep = ""), sep = "/"))
+                    save_suffix, ".", img_option, sep = ""), sep = "/"))
         integrated_sobject <- if (vis_option == "umap") {
             harmony_combined_umap(integrated_sobject, out_dir, "harmony",
-                                  1:20, img_option, save_prefix)
+                                  1:20, clust_algorithm, img_option, save_suffix)
         } else if (vis_option == "tsne") {
             harmony_combined_tsne(integrated_sobject, out_dir, "harmony",
-                                  1:20, img_option, save_prefix)
+                                  1:20, clust_algorithm, img_option, save_suffix)
         } else {
             integrated_sobject
         }
     }
 
     if (save_option) {
-        save_suffix=""
         save(integrated_sobject, harmony_embeddings, file = paste(out_dir, "/",
             "Harmony-processing-", save_suffix, ".Rdata", sep = ""))
     }
@@ -117,7 +116,7 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
 }
 
 harmony_find_markers <- function(integrated_sobject, out_dir, vis_option,
-                             img_option, test_option, out_prefix,
+                             img_option, test_option, out_suffix,
                              all_markers_file, dot_markers_file) {
     if (!(is.na(all_markers_file))) {
         cat("Generating All Markers ... \n")
@@ -138,7 +137,7 @@ harmony_find_markers <- function(integrated_sobject, out_dir, vis_option,
             if (sum(npresent) > 0) {
                 genes_plot <- genes_plot[npresent]
                 dot_fname <- paste(out_dir, paste(pfx, "-dot-markers-harmony",
-                                   out_prefix, ".", img_option, sep = ""),
+                                   out_suffix, ".", img_option, sep = ""),
                                     sep = "/")
                 px <- Seurat::DotPlot(integrated_sobject, features = genes_plot) +
                         ggplot2::ggtitle(dxf)
@@ -156,6 +155,7 @@ harmony_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
                             robject_file, gen_markers, dot_markers_file) {
 
     clust_suffix <- paste("Clust-Algo-", clust_algorithm, sep="")
+    cat("C", clust_algorithm, clust_suffix)
     integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
         load(robject_file)
