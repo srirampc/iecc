@@ -68,7 +68,7 @@ load_10x_seurat_objects_union <- function(base_dir, dir_paths, data_names,
 
 qcload_10x_seurat_objects <- function(base_dir, dir_paths, data_names,
      short_names, qc_function, inc_list_file, exc_list_file,
-     dim_name = "dataset", nfeats = 2000, min.cells = 2, min.feats = 200) {
+     dim_name = "dataset", nfeats = 2000, min_cells = 2, min_feats = 200) {
 
     mat10x_list <- qcload_10x_matrices(base_dir, dir_paths, data_names,
                                 qc_function, inc_list_file, exc_list_file)
@@ -83,7 +83,7 @@ qcload_10x_seurat_objects <- function(base_dir, dir_paths, data_names,
 
 qcload_10x_seurat_objects_union <- function(base_dir, dir_paths, data_names,
      short_names, qc_function, inc_list_file, exc_list_file,
-     dim_name = "dataset", nfeats = 2000, min.cells = 2, min.feats = 200) {
+     dim_name = "dataset", nfeats = 2000, min_cells = 2, min_feats = 200) {
 
     mat10x_list <- qcload_10x_matrices_union(base_dir, dir_paths, data_names,
                                 qc_function, inc_list_file, exc_list_file)
@@ -319,7 +319,7 @@ seurat_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     seurat_obj_lst <- if (as.logical(qc_flag)) {
         qcload_10x_seurat_objects_union(root_dir, expt_dir_paths,
                             project_names, short_names, qc_normalize_matrix,
-                            include_genes_file, exclude_genes_file)
+                            inc_list_file, exec_list_file)
     } else {
         load_10x_seurat_objects(root_dir, expt_dir_paths, project_names,
                                 short_names)
@@ -386,7 +386,7 @@ seurat_find_markers <- function(integrated_sobject, out_dir, vis_option,
 #' @export
 seurat_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
                            img_option, test_option, save_option,
-                           include_genes_file, exclude_genes_file,
+                           inc_list_file, exec_list_file,
                            clust_algorithm, robject_file,
                            gen_markers, dot_markers_file) {
     clust_suffix <- paste("Clust-Algo-", clust_algorithm, sep = "")
