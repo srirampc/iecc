@@ -18,6 +18,7 @@ Imports:
     scater,
     sva,
     limma,
+    SingleCellExperiment,
     DropletUtils,
     RColorBrewer,
     VennDiagram,
@@ -32,4 +33,5 @@ Imports:
     cowplot,
     magrittr,
     tidyr,
-    dplyr
+    dplyr,
+    diceR
