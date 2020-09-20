@@ -1,5 +1,6 @@
 
-
+MAXSIZE_LIMIT <- 4096 * (1024 ^ 2)
+WORKERS_LIMIT <- 28
 #' @export
 run_cluster_analysis <- function(in_args = NULL) {
     # Create a parser
@@ -107,10 +108,8 @@ run_beer_cluster <- function(in_args=NULL) {
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
         "Dot Markers List file  : ", argv$dot_markers, "\n")
 
-    maxsize_limit <- 4096 * (1024 ^ 2)
-    workers_limit <- 28
-    options(future.globals.maxSize = maxsize_limit)
-    future::plan("multiprocess", workers = workers_limit)
+    options(future.globals.maxSize = MAXSIZE_LIMIT)
+    future::plan("multiprocess", workers = WORKERS_LIMIT)
 
     beer_cluster(argv$root_dir, argv$data_file_csv,
                 argv$out_dir, argv$qc, argv$vis, argv$img,
@@ -193,10 +192,8 @@ run_beer_cluster_recurse <- function(in_args=NULL) {
         "Markers File           : ", argv$markers_file, "\n",
         "Dot Markers List file  : ", argv$dot_markers, "\n")
 
-    maxsize_limit <- 4096 * (1024 ^ 2)
-    workers_limit <- 28
-    options(future.globals.maxSize = maxsize_limit)
-    future::plan("multiprocess", workers = workers_limit)
+    options(future.globals.maxSize = MAXSIZE_LIMIT)
+    future::plan("multiprocess", workers = WORKERS_LIMIT)
 
     ambig_function <- if (as.numeric(argv$ambig_algorithm) == 1) {
         print("SELECT Algo 1")
@@ -375,6 +372,9 @@ run_harmony_cluster <- function(in_args=NULL) {
         "Clustering Algorithm   : ", argv$clust_algorithm, "\n",
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
         "Dot Markers List file  : ", argv$dot_markers, "\n")
+
+    options(future.globals.maxSize = MAXSIZE_LIMIT)
+    future::plan("multiprocess", workers = WORKERS_LIMIT)
 
     harmony_cluster(argv$root_dir, argv$data_file_csv, argv$out_dir, argv$qc,
             argv$vis, argv$img, argv$test, argv$save, argv$inc, argv$exec,
@@ -591,19 +591,22 @@ run_seurat_cluster <- function(in_args=NULL) {
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
         "Dot Markers List file  : ", argv$dot_markers, "\n")
 
-    if ((argv$vis == "tsne" || argv$vis == "umap") &&
-        (argv$img == "png" || argv$img == "pdf")) {
-        seurat_cluster(argv$root_dir, argv$data_file_csv,
-                       argv$out_dir, argv$qc, argv$vis, argv$img,
-                       argv$test, argv$save, argv$inc, argv$exc,
-                       argv$clust_algorithm,
-                       argv$load, argv$gen_markers, argv$dot_markers)
-    } else {
+    if (!((argv$vis == "tsne" || argv$vis == "umap") &&
+         (argv$img == "png" || argv$img == "pdf"))) {
         print("Invalid image/visualization option.")
         print(p)
         stop(paste("Invalid image/visualization option : ", argv$img,
                    "/", arg$vis, sep = ""))
     }
+
+    options(future.globals.maxSize = MAXSIZE_LIMIT)
+    future::plan("multiprocess", workers = WORKERS_LIMIT)
+
+    seurat_cluster(argv$root_dir, argv$data_file_csv,
+                   argv$out_dir, argv$qc, argv$vis, argv$img,
+                   argv$test, argv$save, argv$inc, argv$exc,
+                   argv$clust_algorithm,
+                   argv$load, argv$gen_markers, argv$dot_markers)
 
 }
 
