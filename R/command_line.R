@@ -713,24 +713,26 @@ run_subset_market_sparse <- function(in_args=NULL) {
 
 #' @export
 run_consensus_cluster <- function(in_args=NULL) {
-  # Create a parser
-  p <- argparser::arg_parser(
-    "Generate consensus.")
-  p <- argparser::add_argument(p, "output_file",
-                               help = "Output Prefix", type = "character")
-  p <- argparser::add_argument(p, "input_file_list",
-                               help = "Input file with a list of files",
-                               type = "character")
-  # Parse the command line arguments
-  in_args <- if (is.null(in_args)) {
-    commandArgs(trailingOnly = TRUE)
-  } else {
-    in_args
-  }
-  argv <- argparser::parse_args(p, in_args)
-  df <- read.table(argv$input_file_list, stringsAsFactors = FALSE,
-                  header = FALSE)
-  file_names <- df[, 1]
-  pcsa_consensus_ensembles(file_names, output_file)
-
+    # Create a parser
+    p <- argparser::arg_parser(
+      "Generate consensus.")
+    p <- argparser::add_argument(p, "output_file",
+                                 help = "Output Prefix", type = "character")
+    p <- argparser::add_argument(p, "input_file_list",
+                                 help = "Input file with a list of files",
+                                 type = "character")
+    p <- argparser::add_argument(p, "--save",
+              help = "Save Intermediate Objects", short = "-s", flag = TRUE)
+    # Parse the command line arguments
+    in_args <- if (is.null(in_args)) {
+      commandArgs(trailingOnly = TRUE)
+    } else {
+      in_args
+    }
+    argv <- argparser::parse_args(p, in_args)
+    df <- read.table(argv$input_file_list, stringsAsFactors = FALSE,
+                     header = FALSE)
+    file_names <- df[, 1]
+    pcsa_consensus_ensembles(file_names, argv$output_file,
+                             argv$save)
 }
