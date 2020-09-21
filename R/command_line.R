@@ -726,6 +726,7 @@ run_consensus_cluster <- function(in_args=NULL) {
                                  type = "character")
     p <- argparser::add_argument(p, "--save",
               help = "Save Intermediate Objects", short = "-s", flag = TRUE)
+
     # Parse the command line arguments
     in_args <- if (is.null(in_args)) {
       commandArgs(trailingOnly = TRUE)
