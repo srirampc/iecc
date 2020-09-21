@@ -25,6 +25,10 @@ run_cluster_analysis <- function(in_args = NULL) {
     bdf <- top1_top2_clusters(argv$known_mg_file, argv$predict_mg_file)
     head(bdf)
     write.table(as.data.frame(bdf),  argv$out_file, sep = "\t", row.names = F)
+    one_lx <- ambiguous_cluster_one(bdf)
+    two_lx <- ambiguous_cluster_two(bdf)
+    cat("One : ", one_lx[[1]], "\t,", one_lx[[2]], "\n")
+    cat("Two : ", two_lx[[1]], "\t,", two_lx[[2]], "\n")
 }
 
 #' @export
@@ -829,5 +833,4 @@ run_beer_custom_cluster <- function(in_args=NULL) {
                  argv$out_dir, argv$qc, argv$vis, argv$img,
                  argv$test, argv$save, argv$inc, argv$exc, argv$clust_file,
                  argv$load, argv$gen_markers, argv$dot_markers)
-
 }

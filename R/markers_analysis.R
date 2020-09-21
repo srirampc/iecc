@@ -244,7 +244,7 @@ ambiguous_cluster_two <- function(bdf) {
     accept_clusters <- c()
     found_types <- c()
     for (ix in seq_len(ntypes)) {
-        cat("AMB ONE TYPE->CLUSTER", ix, length(sx[[ix]]), unlist(sx[[ix]]),
+        cat("AMB TWO TYPE->CLUSTER", ix, length(sx[[ix]]), unlist(sx[[ix]]),
             length(vx[[ix]]), unlist(vx[[ix]]), " ")
         t1mx <- unlist(sx[[ix]])
         t2mx <- unlist(vx[[ix]])
