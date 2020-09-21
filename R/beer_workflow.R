@@ -1,7 +1,7 @@
 
 beer_combined_umap <- function(seruat_obj, out_dir, reduce_by, dims,
                                clust_algorithm = 1,
-                              img_option = "png", out_suffix = "") {
+                               img_option = "png", out_suffix = "") {
     #
     seruat_obj <- cluster_umap_seurat(seruat_obj, reduce_by, 0.5, dims,
                                       clust_algorithm)
@@ -69,14 +69,16 @@ beer_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     integrated_sobject <- beer_obj$seurat
     integrated_sobject@meta.data["dataset"] <- athaliana_batch_names
 
-    if (vis_option == "umap") {
-        integrated_sobject <- beer_combined_umap(integrated_sobject,
-            out_dir, "pca", (beer_obj)$select, clust_algorithm,
-            img_option, save_suffix)
-    } else if (vis_option == "tsne") {
-        integrated_sobject <- beer_combined_tsne(integrated_sobject,
-           out_dir, "pca", (beer_obj)$select, clust_algorithm,
-           img_option, save_suffix)
+    if (!is.null(clust_algorithm)) {
+        if (vis_option == "umap") {
+            integrated_sobject <- beer_combined_umap(integrated_sobject,
+                out_dir, "pca", (beer_obj)$select, clust_algorithm,
+                img_option, save_suffix)
+        } else if (vis_option == "tsne") {
+            integrated_sobject <- beer_combined_tsne(integrated_sobject,
+               out_dir, "pca", (beer_obj)$select, clust_algorithm,
+               img_option, save_suffix)
+        }
     }
 
     if (save_option) {
@@ -277,4 +279,46 @@ beer_cluster_recurse <- function(rdata_file, data_file_csv, known_mg_file,
     beer_cluster_loop(clst, integrated_sobject, unassigned_clusters,
         ambig_function, known_mg_file, ncells, out_dir, vis_option, img_option,
         test_option, save_option, save_prefix, markers_file, dot_markers_file)
+}
+
+#' @export
+beer_custom_cluster <- function(root_dir, data_file, out_dir, qc_flag,
+                        vis_option, img_option, test_option, save_option,
+                        inc_list_file, exec_list_file, robject_file,
+                        cluster_file, gen_markers, dot_markers_file) {
+
+    clust_suffix <- "Clust-Algo-Custom"
+    integrated_sobject <- if (!is.na(robject_file)) {
+        cat("Loading object file ", robject_file, "...\n")
+        load(robject_file)
+        integrated_sobject
+    } else {
+        beer_integrate(root_dir, data_file, out_dir, qc_flag, "none",
+                       img_option, save_option, clust_suffix,
+                       inc_list_file, exec_list_file, NULL)
+    }
+    out_suffix <- ""
+    clust_df <- read.table(cluster_file, header = FALSE,
+                           stringsAsFactors = FALSE,
+                           sep = "\t", col.names = c("Cell", "Cluster"))
+    integrated_sobject$cust_grp <- clust_df$Cluster
+    seurat_dim_plot(integrated_sobject, reduce_by = "umap", group = "cust_grp",
+                    split = "dataset", width = 10, height = 4,
+                    out_file = paste(out_dir,
+                         paste("Custom-beer-custom-umap-grouped", out_suffix,
+                               ".", img_option, sep = ""), sep = "/"))
+    Seurat::Idents(integrated_sobject) <- "cust_grp"
+    all_markers_file <- if (gen_markers) {
+        paste(out_dir, paste(vis_option, "-beer-custom-markers.tsv", sep = ""),
+              sep = "/")
+    } else {
+        NA
+    }
+    clust_suffix <- "Custom"
+    beer_find_markers(integrated_sobject, out_dir, vis_option, img_option,
+                      test_option, clust_suffix,
+                      all_markers_file, dot_markers_file)
+
+    integrated_sobject
+
 }
