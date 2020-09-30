@@ -730,6 +730,9 @@ run_consensus_cluster <- function(in_args=NULL) {
                                  type = "character")
     p <- argparser::add_argument(p, "--save",
               help = "Save Intermediate Objects", short = "-s", flag = TRUE)
+    p <- argparser::add_argument(p, "--write_matrix [out_file]",
+             help = "Output File to write the consensus matrix",
+             short = "-w", type = "character", default = NA)
 
     # Parse the command line arguments
     in_args <- if (is.null(in_args)) {
@@ -741,8 +744,8 @@ run_consensus_cluster <- function(in_args=NULL) {
     df <- read.table(argv$input_file_list, stringsAsFactors = FALSE,
                      header = FALSE)
     file_names <- df[, 1]
-    pcsa_consensus_ensembles(file_names, argv$output_file,
-                             argv$save)
+    cspa_consensus_ensembles(file_names, argv$output_file,
+                             argv$save, argv$write_matrix)
 }
 
 #' @export

@@ -18,26 +18,38 @@ read_cluster_data <- function(en_files) {
 }
 
 euc_dist <- function(m) {
+    cat("M Data : ", dim(m), sum(m > 0), sum(m < 0),
+        max(m), min(m), "\n")
     mtm <- Matrix::tcrossprod(m)
     sq <- rowSums(m * m)
-    sqrt(outer(sq, sq, "+") - 2 * mtm)
+    otmx <- outer(sq, sq, "+") - 2 * mtm
+    cat("OTMX : ", dim(otmx), sum(otmx > 0), sum(otmx < 0),
+        max(otmx), min(otmx), "\n")
+    otmx[otmx < 0] <- 0
+    sqrt(otmx)
 }
 
-pcsa_consensus_dist <- function(cons_mat_lst) {
+cspa_consensus_avg <- function(cons_mat_lst) {
+    nsolutions = length(cons_mat_lst)
     rx <- Reduce(`+`, cons_mat_lst)
     cat("Reduced consensus !", dim(rx), sum(is.na(rx)), "\n")
-    rx <- magrittr::divide_by(rx, 2)
+    rx <- magrittr::divide_by(rx, nsolutions)
     cat("Prepared consensus !", dim(rx), sum(is.na(rx)), "\n")
+    rx
+}
+
+cspa_consensus_dist <- function(cons_mat_lst) {
+    rx <- cspa_consensus_avg(cons_mat_lst)
     #Alt. 1 : rx <- stats::dist(rx)
     #Reqd ? : rx <- wordspace::dist.matrix(rx)
     rx <- euc_dist(rx)
     cat("Dist matrix constructed!", dim(rx), max(rx), min(rx),
-    sum(is.na(rx)), str(rx), "\n")
+        sum(is.na(rx)), str(rx), "\n")
     rx
 }
 
-pcsa_consensus_hctree <- function(cons_mat_lst) {
-    rx <- pcsa_consensus_dist(cons_mat_lst)
+cspa_consensus_hctree <- function(cons_mat_lst) {
+    rx <- cspa_consensus_dist(cons_mat_lst)
     hx <- fastcluster::hclust(as.dist(rx), method = "average")
     hx
 }
@@ -52,8 +64,9 @@ min_cluster_count <- function(df_list) {
 }
 
 #' @export
-pcsa_consensus_ensembles <- function(en_files, out_file,
+cspa_consensus_ensembles <- function(en_files, out_file,
                                      save_option = FALSE,
+				     out_mat_file = NA,
                                      nk = NULL) {
     cat("EN files : ", en_files, "\n")
     df_list <- read_cluster_data(en_files)
@@ -69,9 +82,28 @@ pcsa_consensus_ensembles <- function(en_files, out_file,
     })
     cat("DiceR Matrix :", sapply(cons_mat_lst, dim), "\n")
 
-    #Testing cons cons_dist = pcsa_consesus_dist(cons_mat_lst)
-    #Testing: cons_dist
-    cons_cluster_tree <- pcsa_consensus_hctree(cons_mat_lst)
+    #Testing: cons_avg
+    cons_avg <- cspa_consensus_avg(cons_mat_lst)
+    if(!is.na(out_mat_file)) {
+         rxn <- df_list[[1]][, "Cell"]
+         rownames(cons_avg) <- colnames(cons_avg) <- rxn
+         rsh_df = reshape2::melt(cons_avg)
+         levels(rsh_df$Var1) <- stringr::str_replace(levels(rsh_df$Var2),
+                                                     stringr::fixed("."), "-")
+	 cat("Writing Matrix..", nrow(rsh_df),
+             sum(levels(rsh_df$Var1) == levels(rsh_df$Var2)))
+         rsh_df = rsh_df[as.integer(rsh_df$Var1) < as.integer(rsh_df$Var2), ]
+         rsh_df = rsh_df[rsh_df$value > 0, ]
+         write.table(rsh_df, out_mat_file, sep = "\t", quote = FALSE,
+                     row.names = FALSE, col.names = FALSE)
+    }
+
+    cons_dist <- euc_dist(cons_avg)
+    cat("Dist matrix constructed!", dim(cons_dist), max(cons_dist),
+         min(cons_dist), sum(is.na(cons_dist)), str(cons_dist), "\n")
+
+    cons_cluster_tree <- fastcluster::hclust(as.dist(cons_dist),
+					     method = "average")
     cat("Tree constructed : ", as.character(str(cons_cluster_tree)), "\n")
     if (save_option) {
         base_dir <- dirname(out_file)
