@@ -21,6 +21,7 @@ scran_normalize_dir <- function(out_dir, out_prefix, in_base_dir, dirx,
     rdx <- paste(in_base_dir, dirx, sep = "/")
     dfx <- DropletUtils::read10xCounts(rdx)
     cat("Processing ", dirx)
+
     if (plot == TRUE) {
         dfx2 <- scater::logNormCounts(dfx)
         fname <- paste(out_dir, dirx, paste(out_prefix, "-variance-before.",
@@ -34,6 +35,7 @@ scran_normalize_dir <- function(out_dir, out_prefix, in_base_dir, dirx,
         scrj <- Seurat::CreateSeuratObject(counts = ctmtx, project = dirx)
         seurat_fscatter(scrj, fname)
     }
+
     dfx <- apply_cell_filters(dfx, F)
     dfx <- apply_gene_filters(dfx, F)
     dfx <- scran_normalize(dfx)

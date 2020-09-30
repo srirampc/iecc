@@ -162,9 +162,19 @@ apply_qc <- function(expt_full_dir_path, include_genes_file,
 }
 
 qc_normalize <- function(expt_full_dir_path, include_genes_file,
-                         exclude_genes_file) {
-    scran_normalize(apply_qc(expt_full_dir_path, include_genes_file,
-                             exclude_genes_file))
+                         exclude_genes_file, qc_option) {
+  if (qc_option == "scnorm") {
+        scnorm_normalize(apply_qc(expt_full_dir_path, include_genes_file,
+                                 exclude_genes_file))
+    } else {
+        if (qc_option == "scater") {
+            scater_normalize(apply_qc(expt_full_dir_path, include_genes_file,
+                                    exclude_genes_file))
+        } else {
+            scran_normalize(apply_qc(expt_full_dir_path, include_genes_file,
+                                    exclude_genes_file))
+        }
+    }
 }
 
 apply_qc_matrix <- function(expt_full_dir_path, include_genes_file,
@@ -178,9 +188,9 @@ apply_qc_matrix <- function(expt_full_dir_path, include_genes_file,
 }
 
 qc_normalize_matrix <- function(expt_full_dir_path, include_genes_file,
-    exclude_genes_file) {
+    exclude_genes_file, qc_option) {
     dfx <- qc_normalize(expt_full_dir_path, include_genes_file,
-                        exclude_genes_file)
+                        exclude_genes_file, qc_option)
     ctmtx <- SingleCellExperiment::counts(dfx)
     print(dim(ctmtx))
     rownames(ctmtx) <- rownames(dfx)

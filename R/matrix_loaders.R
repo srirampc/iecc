@@ -75,11 +75,11 @@ combined_expr_matrix <- function(data_mlist, short_names) {
 }
 
 qcload_10x_matrices <- function(base_dir, dir_paths, data_names, qc_function,
-                                inc_list_file, exc_list_file) {
+                                inc_list_file, exc_list_file, qc_option) {
     mat10x_list <- du_lapply(seq_len(length(dir_paths)), function(i) {
         cat("Loading ", dir_paths[i], "...\n")
         qc_function(paste(base_dir, dir_paths[i], sep = "/"), inc_list_file,
-            exc_list_file)
+            exc_list_file, qc_option)
     })
     names(mat10x_list) <- data_names
     print(sapply(mat10x_list, dim))
@@ -103,11 +103,12 @@ qcload_10x_matrices <- function(base_dir, dir_paths, data_names, qc_function,
 
 
 qcload_10x_matrices_union <- function(base_dir, dir_paths, data_names,
-                                  qc_function, inc_list_file, exc_list_file) {
+                                      qc_function, inc_list_file,
+                                      exc_list_file, qc_option) {
     mat10x_list <- du_lapply(seq_len(length(dir_paths)), function(i) {
         cat("Loading ", dir_paths[i], "...\n")
         qc_function(paste(base_dir, dir_paths[i], sep = "/"), inc_list_file,
-            exc_list_file)
+                    exc_list_file, qc_option)
     })
     names(mat10x_list) <- data_names
     print(sapply(mat10x_list, dim))

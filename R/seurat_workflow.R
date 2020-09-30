@@ -67,11 +67,12 @@ load_10x_seurat_objects_union <- function(base_dir, dir_paths, data_names,
 }
 
 qcload_10x_seurat_objects <- function(base_dir, dir_paths, data_names,
-     short_names, qc_function, inc_list_file, exc_list_file,
-     dim_name = "dataset", nfeats = 2000, min_cells = 2, min_feats = 200) {
+          short_names, qc_function, inc_list_file, exc_list_file, qc_option,
+          dim_name = "dataset", nfeats = 2000, min_cells = 2, min_feats = 200) {
 
     mat10x_list <- qcload_10x_matrices(base_dir, dir_paths, data_names,
-                                qc_function, inc_list_file, exc_list_file)
+                                qc_function, inc_list_file, exc_list_file,
+                                qc_option)
 
     # Should Normalize ? sobj = NormalizeData(sobj)
     mat10x_sobjects <- create_seurat_objects_list(
@@ -82,11 +83,12 @@ qcload_10x_seurat_objects <- function(base_dir, dir_paths, data_names,
 }
 
 qcload_10x_seurat_objects_union <- function(base_dir, dir_paths, data_names,
-     short_names, qc_function, inc_list_file, exc_list_file,
+     short_names, qc_function, inc_list_file, exc_list_file, qc_option,
      dim_name = "dataset", nfeats = 2000, min_cells = 2, min_feats = 200) {
 
     mat10x_list <- qcload_10x_matrices_union(base_dir, dir_paths, data_names,
-                                qc_function, inc_list_file, exc_list_file)
+                                qc_function, inc_list_file, exc_list_file,
+                                qc_option)
 
     # Should Normalize ? sobj = NormalizeData(sobj)
     mat10x_sobjects <- create_seurat_objects_list(
@@ -307,8 +309,8 @@ seurat_combined_tsne <- function(seurat_object, out_dir, reduce_by = "pca",
     seurat_object
 }
 
-seurat_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
-                           img_option, save_option, save_suffix,
+seurat_integrate <- function(root_dir, data_file, out_dir, qc_option,
+                           vis_option, img_option, save_option, save_suffix,
                            inc_list_file, exec_list_file, clust_algorithm) {
     data_df <- read.csv(data_file, header = TRUE, stringsAsFactors = FALSE)
     print(head(data_df))
@@ -316,10 +318,10 @@ seurat_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     short_names <- data_df[, "short.names"]
     project_names <- data_df[, "project.names"]
 
-    seurat_obj_lst <- if (as.logical(qc_flag)) {
+    seurat_obj_lst <- if (!is.na(qc_option)) {
         qcload_10x_seurat_objects_union(root_dir, expt_dir_paths,
                             project_names, short_names, qc_normalize_matrix,
-                            inc_list_file, exec_list_file)
+                            inc_list_file, exec_list_file, qc_option)
     } else {
         load_10x_seurat_objects(root_dir, expt_dir_paths, project_names,
                                 short_names)
@@ -384,7 +386,7 @@ seurat_find_markers <- function(integrated_sobject, out_dir, vis_option,
 }
 
 #' @export
-seurat_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
+seurat_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
                            img_option, test_option, save_option,
                            inc_list_file, exec_list_file,
                            clust_algorithm, robject_file,
@@ -395,7 +397,7 @@ seurat_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
         load(robject_file)
         integrated_sobject
     } else {
-        seurat_integrate(root_dir, data_file, out_dir, qc_flag, vis_option,
+        seurat_integrate(root_dir, data_file, out_dir, qc_option, vis_option,
                          img_option, save_option, clust_suffix,
                          inc_list_file, exec_list_file, clust_algorithm)
     }

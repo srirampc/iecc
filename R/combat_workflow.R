@@ -39,7 +39,7 @@ combat_combined_tsne <- function(seurat_obj, out_dir, reduce_by = "pca",
 
 
 #' @export
-combat_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
+combat_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
                            img_option, test_option, save_option, inc_list_file,
                            exec_list_file, gen_markers,
                            dot_markers_file) {
@@ -50,11 +50,11 @@ combat_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     short_names <- data_df[, "short.names"]
     project_names <- data_df[, "project.names"]
 
-    athaliana_mlist <- if (as.logical(qc_flag)) {
-        qcload_10x_matrices(root_dir, expt_dir_paths, project_names,
-            qc_normalize_matrix, inc_list_file, exec_list_file)
+    athaliana_mlist <- if (!is.na(qc_option)) {
+        qcload_10x_matrices_union(root_dir, expt_dir_paths, project_names,
+            qc_normalize_matrix, inc_list_file, exec_list_file, qc_option)
     } else {
-        load_10x_matrices(root_dir, expt_dir_paths, project_names)
+        load_10x_matrices_union(root_dir, expt_dir_paths, project_names)
     }
     clst <- combined_expr_matrix(athaliana_mlist, short_names)
     athaliana_combmat <- clst[[1]]

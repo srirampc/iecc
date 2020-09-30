@@ -44,7 +44,7 @@ beer_combined_tsne <- function(seruat_obj, out_dir, reduce_by, dims,
     seruat_obj
 }
 
-beer_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
+beer_integrate <- function(root_dir, data_file, out_dir, qc_option, vis_option,
                            img_option, save_option, save_suffix,
                            inc_list_file, exec_list_file,
                            clust_algorithm) {
@@ -55,10 +55,10 @@ beer_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     short_names <- data_df[, "short.names"]
     project_names <- data_df[, "project.names"]
 
-    athaliana_mlist <- if (as.logical(qc_flag)) {
+    athaliana_mlist <- if (!is.na(qc_option)) {
         qcload_10x_matrices_union(root_dir, expt_dir_paths, project_names,
                                   qc_normalize_matrix, inc_list_file,
-                                  exec_list_file)
+                                  exec_list_file, qc_option)
     } else {
         load_10x_matrices_union(root_dir, expt_dir_paths, project_names)
     }
@@ -124,7 +124,7 @@ beer_find_markers <- function(integrated_sobject, out_dir, vis_option,
 }
 
 #' @export
-beer_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
+beer_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
                         img_option, test_option, save_option, inc_list_file,
                         exec_list_file, clust_algorithm,
                         robject_file, gen_markers, dot_markers_file) {
@@ -135,7 +135,7 @@ beer_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
         load(robject_file)
         integrated_sobject
     } else {
-        beer_integrate(root_dir, data_file, out_dir, qc_flag, vis_option,
+        beer_integrate(root_dir, data_file, out_dir, qc_option, vis_option,
            img_option, save_option, clust_suffix,
            inc_list_file, exec_list_file, clust_algorithm)
     }

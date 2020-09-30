@@ -51,8 +51,8 @@ combined_pca <- function(seurat_obj, out_dir, image_option = "png") {
     seurat_obj
 }
 
-harmony_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
-                              img_option, save_option, save_suffix,
+harmony_integrate <- function(root_dir, data_file, out_dir, qc_option,
+                              vis_option, img_option, save_option, save_suffix,
                               inc_list_file, exec_list_file,
                               clust_algorithm) {
 
@@ -62,9 +62,10 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
     short_names <- data_df[, "short.names"]
     project_names <- data_df[, "project.names"]
 
-    expr_mat_list <- if (as.logical(qc_flag)) {
+    expr_mat_list <- if (!is.na(qc_option)) {
         qcload_10x_matrices_union(root_dir, expt_dir_paths, project_names,
-                        qc_normalize_matrix, inc_list_file, exec_list_file)
+                        qc_normalize_matrix, inc_list_file, exec_list_file,
+                        qc_option)
     } else {
         load_10x_matrices_union(root_dir, expt_dir_paths, project_names)
     }
@@ -152,7 +153,7 @@ harmony_find_markers <- function(integrated_sobject, out_dir, vis_option,
 }
 
 #' @export
-harmony_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
+harmony_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
                             img_option, test_option, save_option,
                             inc_list_file, exec_list_file, clust_algorithm,
                             robject_file, gen_markers, dot_markers_file) {
@@ -164,7 +165,7 @@ harmony_cluster <- function(root_dir, data_file, out_dir, qc_flag, vis_option,
         load(robject_file)
         integrated_sobject
     } else {
-        harmony_integrate(root_dir, data_file, out_dir, qc_flag, vis_option,
+        harmony_integrate(root_dir, data_file, out_dir, qc_option, vis_option,
                       img_option, save_option, clust_suffix,
                       inc_list_file, exec_list_file, clust_algorithm)
     }

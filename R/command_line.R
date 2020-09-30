@@ -42,7 +42,8 @@ run_beer_cluster <- function(in_args=NULL) {
     p <- argparser::add_argument(p, "out_dir",
            help = "Output directory", type = "character")
     p <- argparser::add_argument(p, "--qc",
-            help = "Flag to indicate to preform qc", flag = TRUE, short = "-q")
+            help = "QC option to indicate to preform qc", short = "-q",
+            type = "character", default = NA)
     p <- argparser::add_argument(p, "--vis",
             help = "Visualization option should be tsne/umap /none",
             short = "-v", default = "umap")
@@ -84,12 +85,16 @@ run_beer_cluster <- function(in_args=NULL) {
     print(in_args)
     argv <- argparser::parse_args(p, in_args)
 
-    if (!((argv$vis == "tsne" || argv$vis == "umap") &&
-         (argv$img == "png" || argv$img == "pdf"))) {
-        print("Invalid image/visualization option.")
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap")
+    valid_img_option <- (argv$img == "png" || argv$img == "pdf")
+    valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
+                        argv$qc == "scnorm" || argv$qc == "scater"
+    valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
+    if (!valid_in_options) {
+        print("Invalid image/visualization/qc option.")
         print(p)
-        stop(paste("Invalid image/visualization option : ", argv$img,
-                   "/", arg$vis, sep = ""))
+        stop(paste("Invalid image/visualization/qc option : ", argv$img,
+                   "/", arg$vis, "/", argv$qc, sep = ""))
     }
 
     cat("",
@@ -224,7 +229,8 @@ run_combat_cluster <- function(in_args=NULL) {
     p <- argparser::add_argument(p, "out_dir",
           help = "Output directory", type = "character")
     p <- argparser::add_argument(p, "--qc",
-          help = "Flag to indicate to preform qc", flag = TRUE, short = "-q")
+            help = "QC option to indicate to preform qc", short = "-q",
+            type = "character", default = NA)
     p <- argparser::add_argument(p, "--vis",
           help = "Visualization option should be tsne/umap /none",
           short = "-v", default = "umap")
@@ -259,6 +265,18 @@ run_combat_cluster <- function(in_args=NULL) {
     }
     argv <- argparser::parse_args(p, in_args)
 
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap")
+    valid_img_option <- (argv$img == "png" || argv$img == "pdf")
+    valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
+                       argv$qc == "scnorm" || argv$qc == "scater"
+    valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
+    if (!valid_in_options) {
+        print("Invalid image/visualization/qc option.")
+        print(p)
+        stop(paste("Invalid image/visualization/qc option : ", argv$img,
+                   "/", arg$vis, "/", argv$qc, sep = ""))
+    }
+
     cat("",
         "Root dir               : ", argv$root_dir, "\n",
         "Data file              : ", argv$data_file_csv, "\n",
@@ -274,22 +292,17 @@ run_combat_cluster <- function(in_args=NULL) {
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
         "Dot Markers List file  : ", argv$dot_markers, "\n")
 
-    if ((argv$vis == "tsne" || argv$vis == "umap") &&
-        (argv$img == "png" || argv$img == "pdf")) {
-      # (root_dir, data_file, out_dir, qc_flag, vis_option,
-      #          img_option, test_option, save_option, inc_list_file,
-      #   exec_list_file, gen_markers,
-      #   dot_markers_file)
-       combat_cluster(argv$root_dir, argv$data_file_csv,
-                       argv$out_dir, argv$qc, argv$vis, argv$img,
-                       argv$test, argv$save, argv$inc, argv$exec,
-                       argv$gen_markers, argv$dot_markers)
-    } else {
-        print("Invalid image/visualization option.")
-        print(p)
-        stop(paste("Invalid image/visualization option : ", argv$img,
-                   "/", arg$vis, sep = ""))
-    }
+    options(future.globals.maxSize = MAXSIZE_LIMIT)
+    future::plan("multiprocess", workers = WORKERS_LIMIT)
+
+    # (root_dir, data_file, out_dir, qc_flag, vis_option,
+    #          img_option, test_option, save_option, inc_list_file,
+    #   exec_list_file, gen_markers,
+    #   dot_markers_file)
+    combat_cluster(argv$root_dir, argv$data_file_csv,
+                    argv$out_dir, argv$qc, argv$vis, argv$img,
+                    argv$test, argv$save, argv$inc, argv$exec,
+                    argv$gen_markers, argv$dot_markers)
 
 
 }
@@ -309,7 +322,8 @@ run_harmony_cluster <- function(in_args=NULL) {
     p <- argparser::add_argument(p, "out_dir",
            help = "Output directory", type = "character")
     p <- argparser::add_argument(p, "--qc",
-           help = "Flag to indicate to preform qc", flag = TRUE, short = "-q")
+            help = "QC option to indicate to preform qc", short = "-q",
+            type = "character", default = NA)
     p <- argparser::add_argument(p, "--vis",
            help = "Visualization option should be tsne/umap /none",
            short = "-v", default = "umap")
@@ -349,12 +363,16 @@ run_harmony_cluster <- function(in_args=NULL) {
     }
     argv <- argparser::parse_args(p, in_args)
 
-    if (!((argv$vis == "tsne" || argv$vis == "umap") &&
-         (argv$img == "png" || argv$img == "pdf"))) {
-        print("Invalid image/visualization option.")
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap")
+    valid_img_option <- (argv$img == "png" || argv$img == "pdf")
+    valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
+                       argv$qc == "scnorm" || argv$qc == "scater"
+    valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
+    if (!valid_in_options) {
+        print("Invalid image/visualization/qc option.")
         print(p)
-        stop(paste("Invalid image/visualization option : ", argv$img,
-                   "/", arg$vis, sep = ""))
+        stop(paste("Invalid image/visualization/qc option : ", argv$img,
+                   "/", arg$vis, "/", argv$qc, sep = ""))
     }
 
     cat("",
@@ -495,8 +513,8 @@ run_scran_normalize <- function(in_args=NULL) {
     p <- argparser::add_argument(p, "out_prefix",
              help = "Output Prefix", type = "character")
     p <- add_argument(p, "--plot",
-              help = "Flag if generate plots or not TRUE/FALSE (default: TRUE)",
-              short = "-t", default = TRUE)
+             help = "Flag if generate plots or not TRUE/FALSE (default: FALSE)",
+             short = "-t", flag = TRUE)
     p <- argparser::add_argument(p, "--img",
              help = "Output image option should be one png/pdf ",
              short = "-g", default = "png")
@@ -507,16 +525,122 @@ run_scran_normalize <- function(in_args=NULL) {
         in_args
     }
     argv <- argparser::parse_args(p, in_args)
-    if (argv$img == "png" || argv$img == "pdf") {
-        scran_normalize_dirs(argv$root_dir, argv$data_file_csv, argv$out_dir,
-                             argv$out_prefix, argv$plot, argv$img)
-    } else {
+
+    if (!(argv$img == "png" || argv$img == "pdf")) {
         print("Invalid image/visualization option.")
         print(p)
         stop(paste("Invalid image/visualization option : ", argv$img,
                    "/", arg$vis, sep = ""))
     }
 
+    cat("",
+        "Root dir               : ", argv$root_dir, "\n",
+        "Data file              : ", argv$data_file_csv, "\n",
+        "Output dir             : ", argv$out_dir, "\n",
+        "Output prefix          : ", argv$out_prefix, "\n",
+        "Plot Option            : ", argv$plot, "\n",
+        "Image Option           : ", argv$img, "\n")
+
+    scran_normalize_dirs(argv$root_dir, argv$data_file_csv, argv$out_dir,
+                         argv$out_prefix, argv$plot, argv$img)
+}
+
+#' @export
+run_scnorm_normalize <- function(in_args=NULL) {
+    # Create a parser
+    p <- argparser::arg_parser(
+        "Run quality control workflow to generate qc plots and  qc stats")
+
+    # Add command line arguments
+    p <- argparser::add_argument(p, "root_dir",
+             help = "Root directory of datasets", type = "character")
+    p <- argparser::add_argument(p, "data_file_csv",
+             help = "CSV file with dataset info (See ath.control.csv for eg.)",
+             type = "character")
+    p <- argparser::add_argument(p, "out_dir",
+             help = "Output directory", type = "character")
+    p <- argparser::add_argument(p, "out_prefix",
+             help = "Output Prefix", type = "character")
+    p <- add_argument(p, "--plot",
+              help = "Flag if generate plots or not TRUE/FALSE (default: TRUE)",
+              short = "-t", flag = TRUE)
+    p <- argparser::add_argument(p, "--img",
+             help = "Output image option should be one png/pdf ",
+             short = "-g", default = "png")
+    # Parse the command line arguments
+    in_args <- if (is.null(in_args)) {
+        commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
+    }
+    argv <- argparser::parse_args(p, in_args)
+
+    if (!(argv$img == "png" || argv$img == "pdf")) {
+        print("Invalid image/visualization option.")
+        print(p)
+        stop(paste("Invalid image/visualization option : ", argv$img,
+                   "/", arg$vis, sep = ""))
+    }
+
+    cat("",
+        "Root dir               : ", argv$root_dir, "\n",
+        "Data file              : ", argv$data_file_csv, "\n",
+        "Output dir             : ", argv$out_dir, "\n",
+        "Output prefix          : ", argv$out_prefix, "\n",
+        "Plot Option            : ", argv$plot, "\n",
+        "Image Option           : ", argv$img, "\n")
+
+    scnorm_normalize_dirs(argv$root_dir, argv$data_file_csv, argv$out_dir,
+                          argv$out_prefix, argv$plot, argv$img)
+}
+
+#' @export
+run_scater_normalize <- function(in_args=NULL) {
+    # Create a parser
+    p <- argparser::arg_parser(
+        "Run quality control workflow to generate qc plots and  qc stats")
+
+    # Add command line arguments
+    p <- argparser::add_argument(p, "root_dir",
+             help = "Root directory of datasets", type = "character")
+    p <- argparser::add_argument(p, "data_file_csv",
+             help = "CSV file with dataset info (See ath.control.csv for eg.)",
+             type = "character")
+    p <- argparser::add_argument(p, "out_dir",
+             help = "Output directory", type = "character")
+    p <- argparser::add_argument(p, "out_prefix",
+             help = "Output Prefix", type = "character")
+    p <- add_argument(p, "--plot",
+              help = "Flag if generate plots or not TRUE/FALSE (default: TRUE)",
+              short = "-t", flag = TRUE)
+    p <- argparser::add_argument(p, "--img",
+             help = "Output image option should be one png/pdf ",
+             short = "-g", default = "png")
+    # Parse the command line arguments
+    in_args <- if (is.null(in_args)) {
+        commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
+    }
+    argv <- argparser::parse_args(p, in_args)
+
+    if (!(argv$img == "png" || argv$img == "pdf")) {
+        print("Invalid image/visualization option.")
+        print(p)
+        stop(paste("Invalid image/visualization option : ", argv$img,
+                   "/", arg$vis, sep = ""))
+    }
+
+    cat("",
+        "Root dir               : ", argv$root_dir, "\n",
+        "Data file              : ", argv$data_file_csv, "\n",
+        "Output dir             : ", argv$out_dir, "\n",
+        "Output prefix          : ", argv$out_prefix, "\n",
+        "Plot Option            : ", argv$plot, "\n",
+        "Image Option           : ", argv$img, "\n")
+
+    scater_normalize_dirs(argv$root_dir, argv$data_file_csv, argv$out_dir,
+                          argv$out_prefix, argv$plot, argv$img)
 }
 
 #' @export
@@ -534,7 +658,8 @@ run_seurat_cluster <- function(in_args=NULL) {
     p <- argparser::add_argument(p, "out_dir",
            help = "Output directory", type = "character")
     p <- argparser::add_argument(p, "--qc",
-           help = "Flag to indicate to preform qc", flag = TRUE, short = "-q")
+            help = "QC option to indicate to preform qc", short = "-q",
+            type = "character", default = NA)
     p <- argparser::add_argument(p, "--vis",
            help = "Visualization option should be tsne/umap /none",
            short = "-v", default = "umap")
@@ -574,6 +699,17 @@ run_seurat_cluster <- function(in_args=NULL) {
     }
     argv <- argparser::parse_args(p, in_args)
 
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap")
+    valid_img_option <- (argv$img == "png" || argv$img == "pdf")
+    valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
+                        argv$qc == "scnorm" || argv$qc == "scater"
+    valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
+    if (!valid_in_options) {
+        print("Invalid image/visualization/qc option.")
+        print(p)
+        stop(paste("Invalid image/visualization/qc option : ", argv$img,
+                   "/", arg$vis, "/", argv$qc, sep = ""))
+    }
 
     cat("",
         "Root dir               : ", argv$root_dir, "\n",
@@ -590,14 +726,6 @@ run_seurat_cluster <- function(in_args=NULL) {
         "Clustering Algorithm   : ", argv$clust_algorithm, "\n",
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
         "Dot Markers List file  : ", argv$dot_markers, "\n")
-
-    if (!((argv$vis == "tsne" || argv$vis == "umap") &&
-         (argv$img == "png" || argv$img == "pdf"))) {
-        print("Invalid image/visualization option.")
-        print(p)
-        stop(paste("Invalid image/visualization option : ", argv$img,
-                   "/", arg$vis, sep = ""))
-    }
 
     options(future.globals.maxSize = MAXSIZE_LIMIT)
     future::plan("multiprocess", workers = WORKERS_LIMIT)
@@ -756,7 +884,8 @@ run_beer_custom_cluster <- function(in_args=NULL) {
     p <- argparser::add_argument(p, "out_dir",
              help = "Output directory", type = "character")
     p <- argparser::add_argument(p, "--qc",
-             help = "Flag to indicate to preform qc", flag = TRUE, short = "-q")
+            help = "QC option to indicate to preform qc", short = "-q",
+            type = "character", default = NA)
     p <- argparser::add_argument(p, "--vis",
              help = "Visualization option should be tsne/umap /none",
              short = "-v", default = "umap")
@@ -798,12 +927,16 @@ run_beer_custom_cluster <- function(in_args=NULL) {
     print(in_args)
     argv <- argparser::parse_args(p, in_args)
 
-    if (!((argv$vis == "tsne" || argv$vis == "umap") &&
-          (argv$img == "png" || argv$img == "pdf"))) {
-        print("Invalid image/visualization option.")
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap")
+    valid_img_option <- (argv$img == "png" || argv$img == "pdf")
+    valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
+                       argv$qc == "scnorm" || argv$qc == "scater"
+    valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
+    if (!valid_in_options) {
+        print("Invalid image/visualization/qc option.")
         print(p)
-        stop(paste("Invalid image/visualization option : ", argv$img,
-                   "/", arg$vis, sep = ""))
+        stop(paste("Invalid image/visualization/qc option : ", argv$img,
+                   "/", arg$vis, "/", argv$qc, sep = ""))
     }
 
     cat("",
