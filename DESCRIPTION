@@ -30,6 +30,7 @@ Imports:
     stringr,
     stringi,
     ggplot2,
+    reshape2,
     cowplot,
     magrittr,
     tidyr,
