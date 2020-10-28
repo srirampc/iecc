@@ -11,6 +11,7 @@ du_lapply <- function(x, fun, ...) {
 load_10x_matrices <- function(base_dir, dir_paths, data_names) {
     mat10x_list <- du_lapply(seq_len(length(dir_paths)), function(i) {
         mtx <- Seurat::Read10X(paste(base_dir, dir_paths[i], sep = ""))
+        colnames(mtx) <- stringr::str_c(data_names[i], colnames(mtx), sep = "-")
         mtx
     })
     names(mat10x_list) <- data_names
@@ -34,6 +35,7 @@ load_10x_matrices <- function(base_dir, dir_paths, data_names) {
 load_10x_matrices_union <- function(base_dir, dir_paths, data_names) {
     mat10x_list <- du_lapply(seq_len(length(dir_paths)), function(i) {
         mtx <- Seurat::Read10X(paste(base_dir, dir_paths[i], sep = ""))
+        colnames(mtx) <- stringr::str_c(data_names[i], colnames(mtx), sep = "-")
         mtx
     })
     names(mat10x_list) <- data_names
@@ -64,13 +66,22 @@ combined_expr_matrix <- function(data_mlist, short_names) {
         c(rep(short_names[i], ncol(data_mlist[[i]])))
     })
     data_unames <- lapply(seq_len(length(data_mlist)), function(i) {
-      stringr::str_c(short_names[i], seq_len(ncol(data_mlist[[i]])), sep = "-")
+      if(is.na(colnames(data_mlist[[i]])) || 
+	 (length(colnames(data_mlist[[i]])) != dim(data_mlist[[i]])[2])) {
+        stop(paste(short_names[i], "matrix has bad  colnames",
+	           length(colnames(data_mlist[[i]])), " ",
+		   dim(data_mlist[[i]])[2], "\n"))
+      }
+      #stringr::str_c(short_names[i], seq_len(ncol(data_mlist[[i]])), sep = "-")
+      #stringr::str_c(short_names[i], colnames(data_mlist[[i]]), sep = "-")
+      colnames(data_mlist[[i]])
     })
     data_batch_names <- do.call("c", data_batch_names)
     data_unames <- do.call("c", data_unames)
     data_combmat <- do.call("cbind", data_mlist)
     rownames(data_combmat) <- rownames(data_mlist[[1]])
     colnames(data_combmat) <- data_unames
+    stopifnot(length(unique(data_unames)) == dim(data_combmat)[2])
     list(data_combmat, data_batch_names)
 }
 
@@ -78,8 +89,10 @@ qcload_10x_matrices <- function(base_dir, dir_paths, data_names, qc_function,
                                 inc_list_file, exc_list_file, qc_option) {
     mat10x_list <- du_lapply(seq_len(length(dir_paths)), function(i) {
         cat("Loading ", dir_paths[i], "...\n")
-        qc_function(paste(base_dir, dir_paths[i], sep = "/"), inc_list_file,
-            exc_list_file, qc_option)
+        mtx <- qc_function(paste(base_dir, dir_paths[i], sep = "/"), 
+			   inc_list_file, exc_list_file, qc_option)
+        colnames(mtx) <- stringr::str_c(data_names[i], colnames(mtx), sep = "-")
+	mtx
     })
     names(mat10x_list) <- data_names
     print(sapply(mat10x_list, dim))
@@ -107,8 +120,10 @@ qcload_10x_matrices_union <- function(base_dir, dir_paths, data_names,
                                       exc_list_file, qc_option) {
     mat10x_list <- du_lapply(seq_len(length(dir_paths)), function(i) {
         cat("Loading ", dir_paths[i], "...\n")
-        qc_function(paste(base_dir, dir_paths[i], sep = "/"), inc_list_file,
+        mtx <- qc_function(paste(base_dir, dir_paths[i], sep = "/"), inc_list_file,
                     exc_list_file, qc_option)
+        colnames(mtx) <- stringr::str_c(data_names[i], colnames(mtx), sep = "-")
+	mtx
     })
     names(mat10x_list) <- data_names
     print(sapply(mat10x_list, dim))

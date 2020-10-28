@@ -1,6 +1,6 @@
 
 MAXSIZE_LIMIT <- 4096 * (1024 ^ 2)
-WORKERS_LIMIT <- 28
+WORKERS_LIMIT <- 16
 #' @export
 run_cluster_analysis <- function(in_args = NULL) {
     # Create a parser
@@ -49,7 +49,7 @@ run_beer_cluster <- function(in_args=NULL) {
             help = "QC option to indicate to preform qc", short = "-q",
             type = "character", default = NA)
     p <- argparser::add_argument(p, "--vis",
-            help = "Visualization option should be tsne/umap /none",
+            help = "Visualization option should be tsne/umap/none",
             short = "-v", default = "umap")
     p <- argparser::add_argument(p, "--img",
             help = "Output image option should be one png/pdf ",
@@ -89,7 +89,7 @@ run_beer_cluster <- function(in_args=NULL) {
     print(in_args)
     argv <- argparser::parse_args(p, in_args)
 
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap")
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" || argv$vis == "none")
     valid_img_option <- (argv$img == "png" || argv$img == "pdf")
     valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
                         argv$qc == "scnorm" || argv$qc == "scater"
@@ -144,6 +144,9 @@ run_beer_cluster_recurse <- function(in_args=NULL) {
           type = "character")
     p <- argparser::add_argument(p, "out_dir",
           help = "Output directory", type = "character")
+    p <- argparser::add_argument(p, "--qc",
+            help = "QC option to indicate to preform qc", short = "-q",
+            type = "character", default = NA)
     p <- argparser::add_argument(p, "--ambig_algorithm",
           help = "Ambiguous Cluster Algo. should be 1/2 ",
           short = "-a", default = "2")
@@ -193,6 +196,7 @@ run_beer_cluster_recurse <- function(in_args=NULL) {
         "Data file              : ", argv$data_file_csv, "\n",
         "Data file              : ", argv$known_mg_file, "\n",
         "Output dir             : ", argv$out_dir, "\n",
+        "QC Option              : ", argv$qc, "\n",
         "Ambig. Option          : ", argv$ambig_algorithm, "\n",
         "Visualization Opt      : ", argv$vis, "\n",
         "Image Option           : ", argv$img, "\n",
@@ -213,9 +217,9 @@ run_beer_cluster_recurse <- function(in_args=NULL) {
     }
 
     beer_cluster_recurse(argv$beer_object, argv$data_file_csv,
-                         argv$known_mg_file, argv$out_dir,  ambig_function,
-                         argv$vis, argv$img, argv$test, argv$save,
-                         argv$markers_file, argv$dot_markers)
+                         argv$known_mg_file, argv$out_dir, argv$qc,
+			 ambig_function, argv$vis, argv$img, argv$test,
+			 argv$save, argv$markers_file, argv$dot_markers)
 }
 
 #' @export
@@ -269,7 +273,7 @@ run_combat_cluster <- function(in_args=NULL) {
     }
     argv <- argparser::parse_args(p, in_args)
 
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap")
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" || argv$vis == "none")
     valid_img_option <- (argv$img == "png" || argv$img == "pdf")
     valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
                        argv$qc == "scnorm" || argv$qc == "scater"
@@ -367,7 +371,7 @@ run_harmony_cluster <- function(in_args=NULL) {
     }
     argv <- argparser::parse_args(p, in_args)
 
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap")
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" || argv$vis == "none")
     valid_img_option <- (argv$img == "png" || argv$img == "pdf")
     valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
                        argv$qc == "scnorm" || argv$qc == "scater"
@@ -703,7 +707,7 @@ run_seurat_cluster <- function(in_args=NULL) {
     }
     argv <- argparser::parse_args(p, in_args)
 
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap")
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" || argv$vis == "none")
     valid_img_option <- (argv$img == "png" || argv$img == "pdf")
     valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
                         argv$qc == "scnorm" || argv$qc == "scater"
@@ -890,6 +894,9 @@ run_beer_custom_cluster <- function(in_args=NULL) {
              type = "character")
     p <- argparser::add_argument(p, "out_dir",
              help = "Output directory", type = "character")
+    p <- argparser::add_argument(p, "clust_file",
+             help = "Subset ",
+             type = "character")
     p <- argparser::add_argument(p, "--qc",
             help = "QC option to indicate to preform qc", short = "-q",
             type = "character", default = NA)
@@ -912,9 +919,9 @@ run_beer_custom_cluster <- function(in_args=NULL) {
     p <- argparser::add_argument(p, "--inc [glist]",
              help = "File containing list of exc. genes (default:None)",
              short = "-i", type = "character", default = NA)
-    p <- argparser::add_argument(p, "--clust_file",
+    p <- argparser::add_argument(p, "--clust_algorithm",
              help = "Clust. Algorithm", short = "-c",
-             type = "character")
+             type = "character", default=1)
     p <- argparser::add_argument(p, "--gen_markers",
              help = "Flag to indicate to genreate all markers",
              short = "-m", flag = TRUE)
@@ -934,7 +941,7 @@ run_beer_custom_cluster <- function(in_args=NULL) {
     print(in_args)
     argv <- argparser::parse_args(p, in_args)
 
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap")
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" || argv$vis == "none")
     valid_img_option <- (argv$img == "png" || argv$img == "pdf")
     valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
                        argv$qc == "scnorm" || argv$qc == "scater"
@@ -950,6 +957,7 @@ run_beer_custom_cluster <- function(in_args=NULL) {
         "Root dir               : ", argv$root_dir, "\n",
         "Data file              : ", argv$data_file_csv, "\n",
         "Output dir             : ", argv$out_dir, "\n",
+        "Clustering Resuts File : ", argv$clust_file, "\n",
         "QC Flag                : ", argv$qc, "\n",
         "Visualization Opt      : ", argv$vis, "\n",
         "Image Option           : ", argv$img, "\n",
@@ -958,7 +966,7 @@ run_beer_custom_cluster <- function(in_args=NULL) {
         "Included Genes list    : ", argv$inc, "\n",
         "Execluded Genes list   : ", argv$exc, "\n",
         "Load Objects from file : ", argv$load, "\n",
-        "Clustering Resuts File : ", argv$clust_file, "\n",
+        "Clustering Algorithm   : ", argv$clust_algorithm, "\n",
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
         "Dot Markers List file  : ", argv$dot_markers, "\n")
 
@@ -966,7 +974,8 @@ run_beer_custom_cluster <- function(in_args=NULL) {
     future::plan("multiprocess", workers = WORKERS_LIMIT)
 
     beer_custom_cluster(argv$root_dir, argv$data_file_csv,
-                 argv$out_dir, argv$qc, argv$vis, argv$img,
-                 argv$test, argv$save, argv$inc, argv$exc, argv$clust_file,
+                 argv$out_dir, argv$clust_file, argv$qc, argv$vis, argv$img,
+                 argv$test, argv$save, argv$inc, argv$exc, argv$clust_algorithm,
                  argv$load, argv$gen_markers, argv$dot_markers)
 }
+

@@ -30,7 +30,8 @@ scater_normalize_dir <- function(out_dir, out_prefix, in_base_dir, dirx,
                 "-seurat-scatter-before.", image.option, sep = ""), sep = "/")
         ctmtx <- SingleCellExperiment::counts(dfx2)
         rownames(ctmtx) <- rownames(dfx2)
-        colnames(ctmtx) <- 1:dim(dfx2)[2]
+        #colnames(ctmtx) <- 1:dim(dfx2)[2]
+        colnames(ctmtx) <- SingleCellExperiment::colData(dfx2)[,"Barcode"]
         scrj <- Seurat::CreateSeuratObject(counts = ctmtx, project = dirx)
         seurat_fscatter(scrj, fname)
     }
@@ -47,7 +48,8 @@ scater_normalize_dir <- function(out_dir, out_prefix, in_base_dir, dirx,
             "-seurat-scatter-after.", image.option, sep = ""), sep = "/")
         ctmtx <- SingleCellExperiment::counts(dfx)
         rownames(ctmtx) <- rownames(dfx)
-        colnames(ctmtx) <- 1:dim(dfx)[2]
+        #colnames(ctmtx) <- 1:dim(dfx)[2]
+        colnames(ctmtx) <- SingleCellExperiment::colData(dfx2)[,"Barcode"]
         scrj <- Seurat::CreateSeuratObject(counts = ctmtx, project = dirx)
         seurat_fscatter(scrj, fname)
     }
