@@ -45,9 +45,10 @@ run_beer_cluster <- function(in_args=NULL) {
             type = "character")
     p <- argparser::add_argument(p, "out_dir",
            help = "Output directory", type = "character")
-    p <- argparser::add_argument(p, "--qc",
-            help = "QC option to indicate to preform qc", short = "-q",
-            type = "character", default = NA)
+    qc_help <- paste("QC option to indicate to preform qc : one of ", "scran",
+                "scnorm", "scater", "edger-rle", "edger-tmm", "edger-uq")
+    p <- argparser::add_argument(p, "--qc", help = qc_help, short = "-q",
+                                 type = "character", default = NA)
     p <- argparser::add_argument(p, "--vis",
             help = "Visualization option should be tsne/umap/none",
             short = "-v", default = "umap")
@@ -89,10 +90,13 @@ run_beer_cluster <- function(in_args=NULL) {
     print(in_args)
     argv <- argparser::parse_args(p, in_args)
 
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" || argv$vis == "none")
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" ||
+                         argv$vis == "none")
     valid_img_option <- (argv$img == "png" || argv$img == "pdf")
     valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
-                        argv$qc == "scnorm" || argv$qc == "scater"
+                       argv$qc == "scnorm" || argv$qc == "scater"  ||
+                       argv$qc == "edger-rle" || argv$qc == "edger-tmm" ||
+                       argv$qc == "edger-uq"
     valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
     if (!valid_in_options) {
         print("Invalid image/visualization/qc option.")
@@ -144,9 +148,10 @@ run_beer_cluster_recurse <- function(in_args=NULL) {
           type = "character")
     p <- argparser::add_argument(p, "out_dir",
           help = "Output directory", type = "character")
-    p <- argparser::add_argument(p, "--qc",
-            help = "QC option to indicate to preform qc", short = "-q",
-            type = "character", default = NA)
+    qc_help <- paste("QC option to indicate to preform qc : one of ", "scran",
+                "scnorm", "scater", "edger-rle", "edger-tmm", "edger-uq")
+    p <- argparser::add_argument(p, "--qc", help = qc_help, short = "-q",
+                                 type = "character", default = NA)
     p <- argparser::add_argument(p, "--ambig_algorithm",
           help = "Ambiguous Cluster Algo. should be 1/2 ",
           short = "-a", default = "2")
@@ -178,17 +183,22 @@ run_beer_cluster_recurse <- function(in_args=NULL) {
     }
     argv <- argparser::parse_args(p, in_args)
 
-    if (!((argv$vis == "tsne" || argv$vis == "umap") &&
-         (argv$img == "png" || argv$img == "pdf"))) {
-        print("Invalid image/visualization option.")
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" ||
+                         argv$vis == "none")
+    valid_img_option <- (argv$img == "png" || argv$img == "pdf")
+    valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
+                       argv$qc == "scnorm" || argv$qc == "scater"  ||
+                       argv$qc == "edger-rle" || argv$qc == "edger-tmm" ||
+                       argv$qc == "edger-uq"
+    valid_ambig_option <- (argv$ambig_algorithm == "1" ||
+                           argv$ambig_algorithm == "2")
+    valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
+
+    if (!valid_in_options) {
+        print("Invalid image/visualization/qc option.")
         print(p)
-        stop(paste("Invalid image/visualization option : ", argv$img,
-                   "/", arg$vis, sep = ""))
-    }
-    if (!(argv$ambig_algorithm == "1" || argv$ambig_algorithm == "2")) {
-        print("Invalid algorithm option : should be 1 or 2")
-        print(p)
-        stop("Invalid algorithm option : should be 1 or 2")
+        stop(paste("Invalid image/visualization/qc option : ", argv$img,
+                   "/", arg$vis, "/", argv$qc, sep = ""))
     }
 
     cat("",
@@ -218,8 +228,8 @@ run_beer_cluster_recurse <- function(in_args=NULL) {
 
     beer_cluster_recurse(argv$beer_object, argv$data_file_csv,
                          argv$known_mg_file, argv$out_dir, argv$qc,
-			 ambig_function, argv$vis, argv$img, argv$test,
-			 argv$save, argv$markers_file, argv$dot_markers)
+                         ambig_function, argv$vis, argv$img, argv$test,
+                        argv$save, argv$markers_file, argv$dot_markers)
 }
 
 #' @export
@@ -236,9 +246,10 @@ run_combat_cluster <- function(in_args=NULL) {
           type = "character")
     p <- argparser::add_argument(p, "out_dir",
           help = "Output directory", type = "character")
-    p <- argparser::add_argument(p, "--qc",
-            help = "QC option to indicate to preform qc", short = "-q",
-            type = "character", default = NA)
+    qc_help <- paste("QC option to indicate to preform qc : one of ", "scran",
+                "scnorm", "scater", "edger-rle", "edger-tmm", "edger-uq")
+    p <- argparser::add_argument(p, "--qc", help = qc_help, short = "-q",
+                                 type = "character", default = NA)
     p <- argparser::add_argument(p, "--vis",
           help = "Visualization option should be tsne/umap /none",
           short = "-v", default = "umap")
@@ -273,10 +284,13 @@ run_combat_cluster <- function(in_args=NULL) {
     }
     argv <- argparser::parse_args(p, in_args)
 
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" || argv$vis == "none")
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" ||
+                         argv$vis == "none")
     valid_img_option <- (argv$img == "png" || argv$img == "pdf")
     valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
-                       argv$qc == "scnorm" || argv$qc == "scater"
+                       argv$qc == "scnorm" || argv$qc == "scater" ||
+                       argv$qc == "edger-rle" || argv$qc == "edger-tmm" ||
+                       argv$qc == "edger-uq"
     valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
     if (!valid_in_options) {
         print("Invalid image/visualization/qc option.")
@@ -329,9 +343,10 @@ run_harmony_cluster <- function(in_args=NULL) {
            type = "character")
     p <- argparser::add_argument(p, "out_dir",
            help = "Output directory", type = "character")
-    p <- argparser::add_argument(p, "--qc",
-            help = "QC option to indicate to preform qc", short = "-q",
-            type = "character", default = NA)
+    qc_help <- paste("QC option to indicate to preform qc : one of ", "scran",
+                "scnorm", "scater", "edger-rle", "edger-tmm", "edger-uq")
+    p <- argparser::add_argument(p, "--qc", help = qc_help, short = "-q",
+                                 type = "character", default = NA)
     p <- argparser::add_argument(p, "--vis",
            help = "Visualization option should be tsne/umap /none",
            short = "-v", default = "umap")
@@ -371,10 +386,13 @@ run_harmony_cluster <- function(in_args=NULL) {
     }
     argv <- argparser::parse_args(p, in_args)
 
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" || argv$vis == "none")
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" ||
+                         argv$vis == "none")
     valid_img_option <- (argv$img == "png" || argv$img == "pdf")
     valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
-                       argv$qc == "scnorm" || argv$qc == "scater"
+                       argv$qc == "scnorm" || argv$qc == "scater"  ||
+                       argv$qc == "edger-rle" || argv$qc == "edger-tmm" ||
+                       argv$qc == "edger-uq"
     valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
     if (!valid_in_options) {
         print("Invalid image/visualization/qc option.")
@@ -665,9 +683,10 @@ run_seurat_cluster <- function(in_args=NULL) {
            type = "character")
     p <- argparser::add_argument(p, "out_dir",
            help = "Output directory", type = "character")
-    p <- argparser::add_argument(p, "--qc",
-            help = "QC option to indicate to preform qc", short = "-q",
-            type = "character", default = NA)
+    qc_help <- paste("QC option to indicate to preform qc : one of ", "scran",
+                "scnorm", "scater", "edger-rle", "edger-tmm", "edger-uq")
+    p <- argparser::add_argument(p, "--qc", help = qc_help, short = "-q",
+                                 type = "character", default = NA)
     p <- argparser::add_argument(p, "--vis",
            help = "Visualization option should be tsne/umap /none",
            short = "-v", default = "umap")
@@ -707,10 +726,13 @@ run_seurat_cluster <- function(in_args=NULL) {
     }
     argv <- argparser::parse_args(p, in_args)
 
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" || argv$vis == "none")
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" ||
+                         argv$vis == "none")
     valid_img_option <- (argv$img == "png" || argv$img == "pdf")
     valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
-                        argv$qc == "scnorm" || argv$qc == "scater"
+                       argv$qc == "scnorm" || argv$qc == "scater"  ||
+                       argv$qc == "edger-rle" || argv$qc == "edger-tmm" ||
+                       argv$qc == "edger-uq"
     valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
     if (!valid_in_options) {
         print("Invalid image/visualization/qc option.")
@@ -897,9 +919,10 @@ run_beer_custom_cluster <- function(in_args=NULL) {
     p <- argparser::add_argument(p, "clust_file",
              help = "Subset ",
              type = "character")
-    p <- argparser::add_argument(p, "--qc",
-            help = "QC option to indicate to preform qc", short = "-q",
-            type = "character", default = NA)
+    qc_help <- paste("QC option to indicate to preform qc : one of ", "scran",
+                "scnorm", "scater", "edger-rle", "edger-tmm", "edger-uq")
+    p <- argparser::add_argument(p, "--qc", help = qc_help, short = "-q",
+                                 type = "character", default = NA)
     p <- argparser::add_argument(p, "--vis",
              help = "Visualization option should be tsne/umap /none",
              short = "-v", default = "umap")
@@ -921,7 +944,7 @@ run_beer_custom_cluster <- function(in_args=NULL) {
              short = "-i", type = "character", default = NA)
     p <- argparser::add_argument(p, "--clust_algorithm",
              help = "Clust. Algorithm", short = "-c",
-             type = "character", default=1)
+             type = "character", default = 1)
     p <- argparser::add_argument(p, "--gen_markers",
              help = "Flag to indicate to genreate all markers",
              short = "-m", flag = TRUE)
@@ -941,10 +964,13 @@ run_beer_custom_cluster <- function(in_args=NULL) {
     print(in_args)
     argv <- argparser::parse_args(p, in_args)
 
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" || argv$vis == "none")
+    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" ||
+                         argv$vis == "none")
     valid_img_option <- (argv$img == "png" || argv$img == "pdf")
     valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
-                       argv$qc == "scnorm" || argv$qc == "scater"
+                       argv$qc == "scnorm" || argv$qc == "scater"  ||
+                       argv$qc == "edger-rle" || argv$qc == "edger-tmm" ||
+                       argv$qc == "edger-uq"
     valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
     if (!valid_in_options) {
         print("Invalid image/visualization/qc option.")
@@ -978,4 +1004,3 @@ run_beer_custom_cluster <- function(in_args=NULL) {
                  argv$test, argv$save, argv$inc, argv$exc, argv$clust_algorithm,
                  argv$load, argv$gen_markers, argv$dot_markers)
 }
-

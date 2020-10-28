@@ -1,7 +1,7 @@
 
 qcstat_dir <- function(dirx) {
     dfx <- DropletUtils::read10xCounts(dirx)
-    cxnames <- SingleCellExperiment::colData(dfx)[,"Barcode"]
+    cxnames <- SingleCellExperiment::colData(dfx)[, "Barcode"]
     stopifnot(dim(dfx)[2] == length(cxnames))
     colnames(dfx) <- cxnames
     per_cell <- scater::perCellQCMetrics(dfx,
@@ -145,8 +145,8 @@ apply_gene_filters <- function(dfx, print = T) {
 apply_qc <- function(expt_full_dir_path, include_genes_file,
                      exclude_genes_file) {
     dfx <- DropletUtils::read10xCounts(expt_full_dir_path)
-    # colnames(dfx) <- 1:dim(dfx)[2]
-    cxnames <- SingleCellExperiment::colData(dfx)[,"Barcode"]
+    #Require ? colnames(dfx) <- 1:dim(dfx)[2]
+    cxnames <- SingleCellExperiment::colData(dfx)[, "Barcode"]
     stopifnot(dim(dfx)[2] == length(cxnames))
     colnames(dfx) <- cxnames
     dfx <- apply_cell_filters(dfx, FALSE)
@@ -174,16 +174,26 @@ qc_normalize <- function(expt_full_dir_path, include_genes_file,
         cat("Normalize with scnorm \n")
         scnorm_normalize(apply_qc(expt_full_dir_path, include_genes_file,
                                  exclude_genes_file))
-    } else {
-        if (qc_option == "scater") {
-            cat("Normalize with scater \n")
-            scater_normalize(apply_qc(expt_full_dir_path, include_genes_file,
-                                    exclude_genes_file))
-        } else {
-            cat("Normalize with scran \n")
-            scran_normalize(apply_qc(expt_full_dir_path, include_genes_file,
-                                    exclude_genes_file))
-        }
+    } else if (qc_option == "scater") {
+        cat("Normalize with scater \n")
+        scater_normalize(apply_qc(expt_full_dir_path, include_genes_file,
+                                exclude_genes_file))
+    } else if (qc_option == "scran") {
+        cat("Normalize with scran \n")
+        scran_normalize(apply_qc(expt_full_dir_path, include_genes_file,
+                                exclude_genes_file))
+    } else if (qc_option == "edger-rle") {
+        cat("Normalize with edger RLE \n")
+        edger_rle_normalize(apply_qc(expt_full_dir_path, include_genes_file,
+                                exclude_genes_file))
+    } else if (qc_option == "edger-tmm") {
+        cat("Normalize with edger TMM \n")
+        edger_tmm_normalize(apply_qc(expt_full_dir_path, include_genes_file,
+                                exclude_genes_file))
+    } else if (qc_option == "edger-uq") {
+        cat("Normalize with edger UpperQuartile \n")
+        edger_uq_normalize(apply_qc(expt_full_dir_path, include_genes_file,
+                                exclude_genes_file))
     }
 }
 
@@ -193,8 +203,8 @@ apply_qc_matrix <- function(expt_full_dir_path, include_genes_file,
     ctmtx <- SingleCellExperiment::counts(dfx)
     print(dim(ctmtx))
     rownames(ctmtx) <- rownames(dfx)
-    #colnames(ctmtx) <- 1:dim(dfx)[2]
-    colnames(ctmtx) <- SingleCellExperiment::colData(dfx)[,"Barcode"]
+    #q? colnames(ctmtx) <- 1:dim(dfx)[2]
+    colnames(ctmtx) <- SingleCellExperiment::colData(dfx)[, "Barcode"]
     ctmtx
 }
 
@@ -205,8 +215,8 @@ qc_normalize_matrix <- function(expt_full_dir_path, include_genes_file,
     ctmtx <- SingleCellExperiment::counts(dfx)
     print(dim(ctmtx))
     rownames(ctmtx) <- rownames(dfx)
-    #colnames(ctmtx) <- 1:dim(dfx)[2]
-    colnames(ctmtx) <- SingleCellExperiment::colData(dfx)[,"Barcode"]
+    #Q? colnames(ctmtx) <- 1:dim(dfx)[2]
+    colnames(ctmtx) <- SingleCellExperiment::colData(dfx)[, "Barcode"]
     ctmtx
 }
 
@@ -230,8 +240,8 @@ qc_apply_filter_dirs <- function(out_dir, out_prefix, in_base_dir, in_dirs,
     for (dx in in_dirs) {
         dirx <- paste(in_base_dir, dx, sep = "/")
         dfx <- DropletUtils::read10xCounts(dirx)
-        cxnames <- SingleCellExperiment::colData(dfx)[,"Barcode"]
-	stopifnot(dim(dfx)[2] == length(cxnames))
+        cxnames <- SingleCellExperiment::colData(dfx)[, "Barcode"]
+        stopifnot(dim(dfx)[2] == length(cxnames))
         colnames(dfx) <- cxnames
         cat(dirx, dim(dfx)[1], dim(dfx)[2])
         nlength <- dim(dfx)[2]

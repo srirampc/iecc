@@ -189,7 +189,7 @@ harmony_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
 
 
 #' @export
-harmony_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file, 
+harmony_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
                    qc_option, vis_option, img_option, test_option, save_option,
                    inc_list_file, exec_list_file, clust_algorithm,
                    robject_file, gen_markers, dot_markers_file) {

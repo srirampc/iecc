@@ -66,7 +66,7 @@ min_cluster_count <- function(df_list) {
 #' @export
 cspa_consensus_ensembles <- function(en_files, out_file,
                                      save_option = FALSE,
-				     out_mat_file = NA,
+                                     out_mat_file = NA,
                                      nk = NULL) {
     cat("EN files : ", en_files, "\n")
     df_list <- read_cluster_data(en_files)
@@ -84,16 +84,16 @@ cspa_consensus_ensembles <- function(en_files, out_file,
 
     #Testing: cons_avg
     cons_avg <- cspa_consensus_avg(cons_mat_lst)
-    if(!is.na(out_mat_file)) {
+    if (!is.na(out_mat_file)) {
          rxn <- df_list[[1]][, "Cell"]
          rownames(cons_avg) <- colnames(cons_avg) <- rxn
-         rsh_df = reshape2::melt(cons_avg)
+         rsh_df <- reshape2::melt(cons_avg)
          levels(rsh_df$Var1) <- stringr::str_replace(levels(rsh_df$Var2),
                                                      stringr::fixed("."), "-")
-	 cat("Writing Matrix..", nrow(rsh_df),
+         cat("Writing Matrix..", nrow(rsh_df),
              sum(levels(rsh_df$Var1) == levels(rsh_df$Var2)))
-         rsh_df = rsh_df[as.integer(rsh_df$Var1) < as.integer(rsh_df$Var2), ]
-         rsh_df = rsh_df[rsh_df$value > 0, ]
+         rsh_df <- rsh_df[as.integer(rsh_df$Var1) < as.integer(rsh_df$Var2), ]
+         rsh_df <- rsh_df[rsh_df$value > 0, ]
          write.table(rsh_df, out_mat_file, sep = "\t", quote = FALSE,
                      row.names = FALSE, col.names = FALSE)
     }
@@ -103,7 +103,7 @@ cspa_consensus_ensembles <- function(en_files, out_file,
          min(cons_dist), sum(is.na(cons_dist)), str(cons_dist), "\n")
 
     cons_cluster_tree <- fastcluster::hclust(as.dist(cons_dist),
-					     method = "average")
+                                             method = "average")
     cat("Tree constructed : ", as.character(str(cons_cluster_tree)), "\n")
     if (save_option) {
         base_dir <- dirname(out_file)

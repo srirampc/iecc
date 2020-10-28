@@ -27,11 +27,11 @@ create_seurat_objects_list <- function(mat10x_list, data_names,
 
     du_lapply(seq_len(length(mat10x_list)), function(i) {
         cmatx <- mat10x_list[[i]]
-        if(is.na(colnames(cmatx)) || 
-           (length(colnames(cmatx)) != dim(cmatx)[2])) {
-           stop(paste(short_names[i], "matrix has bad  colnames",
-	           length(colnames(cmatx)), " ",
-		   dim(cmatx)[2], "\n"))
+        if (is.na(colnames(cmatx)) ||
+            (length(colnames(cmatx)) != dim(cmatx)[2])) {
+            stop(paste(short_names[i], "matrix has bad  colnames",
+                 length(colnames(cmatx)), " ",
+            dim(cmatx)[2], "\n"))
         }
         # colnames(cmatx) <- stringr::str_c(short_names[i], colnames(cmatx),
         #                                  sep = "-")
@@ -425,10 +425,10 @@ seurat_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
 
 
 #' @export
-seurat_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file, 
-                   qc_option, vis_option, img_option, test_option, save_option,
-                   inc_list_file, exec_list_file, clust_algorithm,
-                   robject_file, gen_markers, dot_markers_file) {
+seurat_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
+                  qc_option, vis_option, img_option, test_option, save_option,
+                  inc_list_file, exec_list_file, clust_algorithm,
+                  robject_file, gen_markers, dot_markers_file) {
 
     clust_suffix <- "Clust-Algo-Custom"
     integrated_sobject <- if (!is.na(robject_file)) {

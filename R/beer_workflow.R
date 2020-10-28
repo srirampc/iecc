@@ -282,10 +282,10 @@ beer_cluster_recurse <- function(rdata_file, data_file_csv, known_mg_file,
 }
 
 #' @export
-beer_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file, 
-                     qc_option, vis_option, img_option, test_option, save_option,
-                     inc_list_file, exec_list_file, clust_algorithm,
-                     robject_file, gen_markers, dot_markers_file) {
+beer_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
+                    qc_option, vis_option, img_option, test_option, save_option,
+                    inc_list_file, exec_list_file, clust_algorithm,
+                    robject_file, gen_markers, dot_markers_file) {
 
     clust_suffix <- "Clust-Algo-Custom"
     integrated_sobject <- if (!is.na(robject_file)) {
