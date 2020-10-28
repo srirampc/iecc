@@ -27,8 +27,14 @@ create_seurat_objects_list <- function(mat10x_list, data_names,
 
     du_lapply(seq_len(length(mat10x_list)), function(i) {
         cmatx <- mat10x_list[[i]]
-        colnames(cmatx) <- stringr::str_c(short_names[i], 1:dim(cmatx)[2],
-                                          sep = "_")
+        if(is.na(colnames(cmatx)) || 
+           (length(colnames(cmatx)) != dim(cmatx)[2])) {
+           stop(paste(short_names[i], "matrix has bad  colnames",
+	           length(colnames(cmatx)), " ",
+		   dim(cmatx)[2], "\n"))
+        }
+        # colnames(cmatx) <- stringr::str_c(short_names[i], colnames(cmatx),
+        #                                  sep = "-")
         sobj <- Seurat::CreateSeuratObject(counts = cmatx,
                     project = data_names[i], min.cells = min_cells,
                     min.features = min_feats)
@@ -415,4 +421,47 @@ seurat_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
         test_option, clust_suffix, all_markers_file, dot_markers_file)
 
     integrated_sobject
+}
+
+
+#' @export
+seurat_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file, 
+                   qc_option, vis_option, img_option, test_option, save_option,
+                   inc_list_file, exec_list_file, clust_algorithm,
+                   robject_file, gen_markers, dot_markers_file) {
+
+    clust_suffix <- "Clust-Algo-Custom"
+    integrated_sobject <- if (!is.na(robject_file)) {
+        cat("Loading object file ", robject_file, "...\n")
+        load(robject_file)
+        integrated_sobject
+    } else {
+        seurat_integrate(root_dir, data_file, out_dir, qc_option, "none",
+                       img_option, save_option, clust_suffix,
+                       inc_list_file, exec_list_file, clust_algorithm)
+    }
+    out_suffix <- ""
+    clust_df <- read.table(cluster_file, header = FALSE,
+                           stringsAsFactors = FALSE,
+                           sep = "\t", col.names = c("Cell", "Cluster"))
+    integrated_sobject$cust_grp <- clust_df$Cluster
+    seurat_dim_plot(integrated_sobject, reduce_by = "umap", group = "cust_grp",
+                    split = "dataset", width = 10, height = 4,
+                    out_file = paste(out_dir,
+                         paste("Custom-beer-custom-umap-grouped", out_suffix,
+                               ".", img_option, sep = ""), sep = "/"))
+    Seurat::Idents(integrated_sobject) <- "cust_grp"
+    all_markers_file <- if (gen_markers) {
+        paste(out_dir, paste(vis_option, "-beer-custom-markers.tsv", sep = ""),
+              sep = "/")
+    } else {
+        NA
+    }
+    clust_suffix <- "Custom"
+    seurat_find_markers(integrated_sobject, out_dir, vis_option, img_option,
+                      test_option, clust_suffix,
+                      all_markers_file, dot_markers_file)
+
+    integrated_sobject
+
 }

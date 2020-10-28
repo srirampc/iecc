@@ -1,6 +1,9 @@
 
 qcstat_dir <- function(dirx) {
     dfx <- DropletUtils::read10xCounts(dirx)
+    cxnames <- SingleCellExperiment::colData(dfx)[,"Barcode"]
+    stopifnot(dim(dfx)[2] == length(cxnames))
+    colnames(dfx) <- cxnames
     per_cell <- scater::perCellQCMetrics(dfx,
                          subset = list(MCG = grep("AT[MC]G", rownames(dfx))))
     per_feat <- scater::perFeatureQCMetrics(dfx)
@@ -142,8 +145,12 @@ apply_gene_filters <- function(dfx, print = T) {
 apply_qc <- function(expt_full_dir_path, include_genes_file,
                      exclude_genes_file) {
     dfx <- DropletUtils::read10xCounts(expt_full_dir_path)
-    dfx <- apply_cell_filters(dfx, F)
-    dfx <- apply_gene_filters(dfx, F)
+    # colnames(dfx) <- 1:dim(dfx)[2]
+    cxnames <- SingleCellExperiment::colData(dfx)[,"Barcode"]
+    stopifnot(dim(dfx)[2] == length(cxnames))
+    colnames(dfx) <- cxnames
+    dfx <- apply_cell_filters(dfx, FALSE)
+    dfx <- apply_gene_filters(dfx, FALSE)
     if (!is.null(include_genes_file) && !is.na(include_genes_file)) {
         gnames <- as.character(rownames(dfx))
         inc_df <- read.table(include_genes_file, header = TRUE,
@@ -164,13 +171,16 @@ apply_qc <- function(expt_full_dir_path, include_genes_file,
 qc_normalize <- function(expt_full_dir_path, include_genes_file,
                          exclude_genes_file, qc_option) {
   if (qc_option == "scnorm") {
+        cat("Normalize with scnorm \n")
         scnorm_normalize(apply_qc(expt_full_dir_path, include_genes_file,
                                  exclude_genes_file))
     } else {
         if (qc_option == "scater") {
+            cat("Normalize with scater \n")
             scater_normalize(apply_qc(expt_full_dir_path, include_genes_file,
                                     exclude_genes_file))
         } else {
+            cat("Normalize with scran \n")
             scran_normalize(apply_qc(expt_full_dir_path, include_genes_file,
                                     exclude_genes_file))
         }
@@ -183,7 +193,8 @@ apply_qc_matrix <- function(expt_full_dir_path, include_genes_file,
     ctmtx <- SingleCellExperiment::counts(dfx)
     print(dim(ctmtx))
     rownames(ctmtx) <- rownames(dfx)
-    colnames(ctmtx) <- 1:dim(dfx)[2]
+    #colnames(ctmtx) <- 1:dim(dfx)[2]
+    colnames(ctmtx) <- SingleCellExperiment::colData(dfx)[,"Barcode"]
     ctmtx
 }
 
@@ -194,7 +205,8 @@ qc_normalize_matrix <- function(expt_full_dir_path, include_genes_file,
     ctmtx <- SingleCellExperiment::counts(dfx)
     print(dim(ctmtx))
     rownames(ctmtx) <- rownames(dfx)
-    colnames(ctmtx) <- 1:dim(dfx)[2]
+    #colnames(ctmtx) <- 1:dim(dfx)[2]
+    colnames(ctmtx) <- SingleCellExperiment::colData(dfx)[,"Barcode"]
     ctmtx
 }
 
@@ -218,6 +230,9 @@ qc_apply_filter_dirs <- function(out_dir, out_prefix, in_base_dir, in_dirs,
     for (dx in in_dirs) {
         dirx <- paste(in_base_dir, dx, sep = "/")
         dfx <- DropletUtils::read10xCounts(dirx)
+        cxnames <- SingleCellExperiment::colData(dfx)[,"Barcode"]
+	stopifnot(dim(dfx)[2] == length(cxnames))
+        colnames(dfx) <- cxnames
         cat(dirx, dim(dfx)[1], dim(dfx)[2])
         nlength <- dim(dfx)[2]
         nfeatures <- dim(dfx)[1]

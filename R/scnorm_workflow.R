@@ -14,8 +14,10 @@ scnorm_count_depth_plot <- function(dfx, fname) {
 
 scnorm_normalize <- function(dfx) {
     conditions <- rep(c(1), each = dim(dfx)[2])
-    dfx <- SCnorm::SCnorm(Data = dfx)
-    dfx <- scater::logNormCounts(dfx, conditions)
+    ncx <- if(parallel::detectCores() < 8) {1} else {4}
+    dfx <- SCnorm::SCnorm(Data = dfx, Conditions=conditions,
+                          NCores=1)
+    dfx <- scater::logNormCounts(dfx)
     dfx
 }
 
