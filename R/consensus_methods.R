@@ -30,7 +30,7 @@ euc_dist <- function(m) {
 }
 
 cspa_consensus_avg <- function(cons_mat_lst) {
-    nsolutions = length(cons_mat_lst)
+    nsolutions <- length(cons_mat_lst)
     rx <- Reduce(`+`, cons_mat_lst)
     cat("Reduced consensus !", dim(rx), sum(is.na(rx)), "\n")
     rx <- magrittr::divide_by(rx, nsolutions)
