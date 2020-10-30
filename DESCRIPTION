@@ -24,6 +24,7 @@ Imports:
     DropletUtils,
     RColorBrewer,
     VennDiagram,
+    edgeR,
     Seurat,
     BEER,
     VennDiagram,
