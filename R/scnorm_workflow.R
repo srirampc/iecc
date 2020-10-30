@@ -19,8 +19,8 @@ scnorm_normalize <- function(dfx) {
         } else {
              4
         }
-    dfx <- SCnorm::SCnorm(Data = dfx, Conditions=conditions,
-                          NCores=1)
+    dfx <- SCnorm::SCnorm(Data = dfx, Conditions = conditions,
+                          NCores = ncx)
     dfx <- scater::logNormCounts(dfx)
     dfx
 }

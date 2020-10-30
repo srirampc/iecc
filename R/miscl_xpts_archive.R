@@ -127,7 +127,7 @@ harmony_pbmc <- function() {
 
 
     pbmc <- pbmc %>% harmony::RunHarmony("stim")
-    # Reqd: harmony_embeddings <- Seurat::Embeddings(pbmc, "harmony")
+    # Reqd:? harmony_embeddings <- Seurat::Embeddings(pbmc, "harmony")
 
     options(repr.plot.height = 5, repr.plot.width = 12)
     p1 <- Seurat::DimPlot(object = pbmc, reduction = "harmony",

@@ -31,8 +31,7 @@ run_cluster_analysis <- function(in_args = NULL) {
     cat("Two : ", two_lx[[1]], "\t,", two_lx[[2]], "\n")
 }
 
-#' @export
-run_beer_cluster <- function(in_args=NULL) {
+build_workflow_argparser <- function() {
     # Create a parser
     cmd_desc <- "Pre-process, Normalize, Integrate w. BEER and Cluster"
     p <- argparser::arg_parser(cmd_desc)
@@ -45,10 +44,14 @@ run_beer_cluster <- function(in_args=NULL) {
             type = "character")
     p <- argparser::add_argument(p, "out_dir",
            help = "Output directory", type = "character")
+    integ_help <- paste("Integratation method: one of ", "beer", "harmony",
+                        "seurat")
+    p <- argparser::add_argument(p, "integ", help = qc_help,
+                                type = "character")
     qc_help <- paste("QC option to indicate to preform qc : one of ", "scran",
                 "scnorm", "scater", "edger-rle", "edger-tmm", "edger-uq")
     p <- argparser::add_argument(p, "--qc", help = qc_help, short = "-q",
-                                 type = "character", default = NA)
+                 type = "character", default = NA)
     p <- argparser::add_argument(p, "--vis",
             help = "Visualization option should be tsne/umap/none",
             short = "-v", default = "umap")
@@ -80,16 +83,12 @@ run_beer_cluster <- function(in_args=NULL) {
             "Each line in mfile is location for a list of markers", sep = ""),
             short = "-d", type = "character", default = NA)
 
-    # Parse the command line arguments
-    print(in_args)
-    in_args <- if (is.null(in_args)) {
-        commandArgs(trailingOnly = TRUE)
-    } else {
-        in_args
-    }
-    print(in_args)
-    argv <- argparser::parse_args(p, in_args)
+    p
+}
 
+validate_workflow_args <- function(p, argv) {
+    valid_integ_option <- (argv$integ == "beer" || argv$integ == "harmony" ||
+                           argv$integ == "seurat")
     valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" ||
                          argv$vis == "none")
     valid_img_option <- (argv$img == "png" || argv$img == "pdf")
@@ -104,11 +103,14 @@ run_beer_cluster <- function(in_args=NULL) {
         stop(paste("Invalid image/visualization/qc option : ", argv$img,
                    "/", arg$vis, "/", argv$qc, sep = ""))
     }
+}
 
+print_workflow_args <- function(argv) {
     cat("",
         "Root dir               : ", argv$root_dir, "\n",
         "Data file              : ", argv$data_file_csv, "\n",
         "Output dir             : ", argv$out_dir, "\n",
+        "Integration Method     : ", argv$integ, "\n",
         "QC Flag                : ", argv$qc, "\n",
         "Visualization Opt      : ", argv$vis, "\n",
         "Image Option           : ", argv$img, "\n",
@@ -120,15 +122,45 @@ run_beer_cluster <- function(in_args=NULL) {
         "Clustering Algorithm   : ", argv$clust_algorithm, "\n",
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
         "Dot Markers List file  : ", argv$dot_markers, "\n")
+}
+
+#' @export
+run_integ_norm_qc_workflow <- function(in_args=NULL) {
+    p <- build_workflow_argparser()
+    # Parse the command line arguments
+    print(in_args)
+    in_args <- if (is.null(in_args)) {
+        commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
+    }
+    print(in_args)
+    argv <- argparser::parse_args(p, in_args)
+
+    validate_workflow_args(p, argv)
+    print_workflow_args(argv)
+
+    workflow_function <- if (argv$integ == "beer") {
+        beer_cluster
+    } else if (argv$integ == "harmony") {
+        harmony_cluster
+    } else if (argv$integ == "seurat") {
+        seurat_cluster
+    } else if (argv$integ == "combat") {
+        combat_cluster
+    } else {
+        NA
+    }
 
     options(future.globals.maxSize = MAXSIZE_LIMIT)
     future::plan("multiprocess", workers = WORKERS_LIMIT)
 
-    beer_cluster(argv$root_dir, argv$data_file_csv,
-                argv$out_dir, argv$qc, argv$vis, argv$img,
-                argv$test, argv$save, argv$inc, argv$exc, argv$clust_algorithm,
-                argv$load, argv$gen_markers, argv$dot_markers)
-
+    if (!is.na(workflow_function)) {
+        workflow_function(argv$root_dir, argv$data_file_csv,
+                    argv$out_dir, argv$qc, argv$vis, argv$img, argv$test,
+                    argv$save, argv$inc, argv$exc, argv$clust_algorithm,
+                    argv$load, argv$gen_markers, argv$dot_markers)
+    }
 }
 
 #' @export
@@ -230,201 +262,6 @@ run_beer_cluster_recurse <- function(in_args=NULL) {
                          argv$known_mg_file, argv$out_dir, argv$qc,
                          ambig_function, argv$vis, argv$img, argv$test,
                         argv$save, argv$markers_file, argv$dot_markers)
-}
-
-#' @export
-run_combat_cluster <- function(in_args=NULL) {
-    # Create a parser
-    p <- argparser::arg_parser(
-            "Pre-process, Normalize, Integrate w. Combat and Cluster")
-
-    # Add command line arguments
-    p <- argparser::add_argument(p, "root_dir",
-          help = "Root directory of datasets", type = "character")
-    p <- argparser::add_argument(p, "data_file_csv",
-          help = "CSV file with dataset info (See ath.control.csv for example)",
-          type = "character")
-    p <- argparser::add_argument(p, "out_dir",
-          help = "Output directory", type = "character")
-    qc_help <- paste("QC option to indicate to preform qc : one of ", "scran",
-                "scnorm", "scater", "edger-rle", "edger-tmm", "edger-uq")
-    p <- argparser::add_argument(p, "--qc", help = qc_help, short = "-q",
-                                 type = "character", default = NA)
-    p <- argparser::add_argument(p, "--vis",
-          help = "Visualization option should be tsne/umap /none",
-          short = "-v", default = "umap")
-    p <- argparser::add_argument(p, "--img",
-          help = "Output image option should be one png/pdf ",
-          short = "-g", default = "png")
-    p <- argparser::add_argument(p, "--test",
-            help = "Markers test option should be one wilcox/roc ",
-            short = "-t", default = "wilcox")
-    p <- argparser::add_argument(p, "--save",
-          help = "Save Intermediate Objects", short = "-s", flag = TRUE)
-    p <- argparser::add_argument(p, "--exc [glist]",
-          help = "File containing list of inc. genes (default:None)",
-          short = "-e", type = "character", default = NA)
-    p <- argparser::add_argument(p, "--inc [glist]",
-          help = "File containing list of exc. genes (default:None)",
-          short = "-i", type = "character", default = NA)
-    p <- argparser::add_argument(p, "--gen_markers",
-          help = "Flag to indicate to genreate all markers",
-          short = "-m", flag = TRUE)
-    p <- argparser::add_argument(p, "--dot_markers [mfile]",
-          help = paste(
-            "Generate marker dot plots for each list of markers list in mfile.",
-            "Each line in mfile is location for a list of markers", sep = ""),
-          short = "-d", type = "character", default = NA)
-
-    # Parse the command line arguments
-    in_args <- if (is.null(in_args)) {
-        commandArgs(trailingOnly = TRUE)
-    } else {
-        in_args
-    }
-    argv <- argparser::parse_args(p, in_args)
-
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" ||
-                         argv$vis == "none")
-    valid_img_option <- (argv$img == "png" || argv$img == "pdf")
-    valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
-                       argv$qc == "scnorm" || argv$qc == "scater" ||
-                       argv$qc == "edger-rle" || argv$qc == "edger-tmm" ||
-                       argv$qc == "edger-uq"
-    valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
-    if (!valid_in_options) {
-        print("Invalid image/visualization/qc option.")
-        print(p)
-        stop(paste("Invalid image/visualization/qc option : ", argv$img,
-                   "/", arg$vis, "/", argv$qc, sep = ""))
-    }
-
-    cat("",
-        "Root dir               : ", argv$root_dir, "\n",
-        "Data file              : ", argv$data_file_csv, "\n",
-        "Output dir             : ", argv$out_dir, "\n",
-        "QC Flag                : ", argv$qc, "\n",
-        "Visualization Opt      : ", argv$vis, "\n",
-        "Image Option           : ", argv$img, "\n",
-        "Test Option            : ", argv$test, "\n",
-        "Save BEER Objects      : ", argv$save, "\n",
-        "Included Genes list    : ", argv$inc, "\n",
-        "Execluded Genes list   : ", argv$exc, "\n",
-        "Load Objects from file : ", argv$load, "\n",
-        "Generate Markers Flag  : ", argv$gen_markers, "\n",
-        "Dot Markers List file  : ", argv$dot_markers, "\n")
-
-    options(future.globals.maxSize = MAXSIZE_LIMIT)
-    future::plan("multiprocess", workers = WORKERS_LIMIT)
-
-    # (root_dir, data_file, out_dir, qc_flag, vis_option,
-    #          img_option, test_option, save_option, inc_list_file,
-    #   exec_list_file, gen_markers,
-    #   dot_markers_file)
-    combat_cluster(argv$root_dir, argv$data_file_csv,
-                    argv$out_dir, argv$qc, argv$vis, argv$img,
-                    argv$test, argv$save, argv$inc, argv$exec,
-                    argv$gen_markers, argv$dot_markers)
-
-
-}
-
-#' @export
-run_harmony_cluster <- function(in_args=NULL) {
-    # Create a parser
-    p <- argparser::arg_parser(
-        "Pre-process, Normalize, Integrate w. Harmony and Cluster")
-
-    # Add command line arguments
-    p <- argparser::add_argument(p, "root_dir",
-           help = "Root directory of datasets", type = "character")
-    p <- argparser::add_argument(p, "data_file_csv",
-           help = "CSV file with dataset info (See ath.control.csv for eg.)",
-           type = "character")
-    p <- argparser::add_argument(p, "out_dir",
-           help = "Output directory", type = "character")
-    qc_help <- paste("QC option to indicate to preform qc : one of ", "scran",
-                "scnorm", "scater", "edger-rle", "edger-tmm", "edger-uq")
-    p <- argparser::add_argument(p, "--qc", help = qc_help, short = "-q",
-                                 type = "character", default = NA)
-    p <- argparser::add_argument(p, "--vis",
-           help = "Visualization option should be tsne/umap /none",
-           short = "-v", default = "umap")
-    p <- argparser::add_argument(p, "--img",
-           help = "Output image option should be one png/pdf ",
-          short = "-g", default = "png")
-    p <- argparser::add_argument(p, "--test",
-            help = "Output image option should be one wilcox/roc ",
-            short = "-t", default = "roc")
-    p <- argparser::add_argument(p, "--save",
-            help = "Save Intermediate Objects", short = "-s", flag = TRUE)
-    p <- argparser::add_argument(p, "--load", help = "Load Objects from File",
-            short = "-l", type = "character", default = NA)
-    p <- argparser::add_argument(p, "--exc [glist]",
-          help = "File containing list of inc. genes (default:None)",
-          short = "-e", type = "character", default = NA)
-    p <- argparser::add_argument(p, "--inc [glist]",
-          help = "File containing list of exc. genes (default:None)",
-          short = "-i", type = "character", default = NA)
-    p <- argparser::add_argument(p, "--clust_algorithm",
-                 help = "Clust. Algorithm", short = "-c",
-                 type = "integer", default = 1)
-    p <- argparser::add_argument(p, "--gen_markers",
-          help = "Flag to indicate to genreate all markers",
-          short = "-m", flag = TRUE)
-    p <- argparser::add_argument(p, "--dot_markers [mfile]",
-           help = paste(
-            "Generate marker dot plots for each list of markers list in mfile.",
-            "Each line in mfile is location for a list of markers", sep = ""),
-           short = "-d", type = "character", default = NA)
-
-    # Parse the command line arguments
-    in_args <- if (is.null(in_args)) {
-        commandArgs(trailingOnly = TRUE)
-    } else {
-        in_args
-    }
-    argv <- argparser::parse_args(p, in_args)
-
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" ||
-                         argv$vis == "none")
-    valid_img_option <- (argv$img == "png" || argv$img == "pdf")
-    valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
-                       argv$qc == "scnorm" || argv$qc == "scater"  ||
-                       argv$qc == "edger-rle" || argv$qc == "edger-tmm" ||
-                       argv$qc == "edger-uq"
-    valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
-    if (!valid_in_options) {
-        print("Invalid image/visualization/qc option.")
-        print(p)
-        stop(paste("Invalid image/visualization/qc option : ", argv$img,
-                   "/", arg$vis, "/", argv$qc, sep = ""))
-    }
-
-    cat("",
-        "Root dir               : ", argv$root_dir, "\n",
-        "Data file              : ", argv$data_file_csv, "\n",
-        "Output dir             : ", argv$out_dir, "\n",
-        "QC Flag                : ", argv$qc, "\n",
-        "Visualization Opt      : ", argv$vis, "\n",
-        "Image Option           : ", argv$img, "\n",
-        "Test Option            : ", argv$test, "\n",
-        "Save BEER Objects      : ", argv$save, "\n",
-        "Included Genes list    : ", argv$inc, "\n",
-        "Execluded Genes list   : ", argv$exc, "\n",
-        "Load Objects from file : ", argv$load, "\n",
-        "Clustering Algorithm   : ", argv$clust_algorithm, "\n",
-        "Generate Markers Flag  : ", argv$gen_markers, "\n",
-        "Dot Markers List file  : ", argv$dot_markers, "\n")
-
-    options(future.globals.maxSize = MAXSIZE_LIMIT)
-    future::plan("multiprocess", workers = WORKERS_LIMIT)
-
-    harmony_cluster(argv$root_dir, argv$data_file_csv, argv$out_dir, argv$qc,
-            argv$vis, argv$img, argv$test, argv$save, argv$inc, argv$exec,
-            argv$clust_algorithm, argv$load, argv$gen_markers, argv$dot_markers)
-
-
 }
 
 #' @export
@@ -669,104 +506,6 @@ run_scater_normalize <- function(in_args=NULL) {
                           argv$out_prefix, argv$plot, argv$img)
 }
 
-#' @export
-run_seurat_cluster <- function(in_args=NULL) {
-    # Create a parser
-    p <- argparser::arg_parser(
-        "Pre-process, Normalize, Integrate w. Seurat and Cluster")
-
-    # Add command line arguments
-    p <- argparser::add_argument(p, "root_dir",
-           help = "Root directory of datasets", type = "character")
-    p <- argparser::add_argument(p, "data_file_csv",
-           help = "CSV file with dataset info (See ath.control.csv for eg.)",
-           type = "character")
-    p <- argparser::add_argument(p, "out_dir",
-           help = "Output directory", type = "character")
-    qc_help <- paste("QC option to indicate to preform qc : one of ", "scran",
-                "scnorm", "scater", "edger-rle", "edger-tmm", "edger-uq")
-    p <- argparser::add_argument(p, "--qc", help = qc_help, short = "-q",
-                                 type = "character", default = NA)
-    p <- argparser::add_argument(p, "--vis",
-           help = "Visualization option should be tsne/umap /none",
-           short = "-v", default = "umap")
-    p <- argparser::add_argument(p, "--img",
-           help = "Output image option should be one png/pdf ",
-           short = "-g", default = "png")
-    p <- argparser::add_argument(p, "--test",
-            help = "Output image option should be one wilcox/roc ",
-            short = "-t", default = "roc")
-    p <- argparser::add_argument(p, "--save",
-            help = "Save Intermediate Objects", short = "-s", flag = TRUE)
-    p <- argparser::add_argument(p, "--load", help = "Load Objects from File",
-             short = "-l", type = "character", default = NA)
-    p <- argparser::add_argument(p, "--exc [glist]",
-           help = "File containing list of inc. genes (default:None)",
-           short = "-e", type = "character", default = NA)
-    p <- argparser::add_argument(p, "--inc [glist]",
-           help = "File containing list of exc. genes (default:None)",
-           short = "-i", type = "character", default = NA)
-    p <- argparser::add_argument(p, "--clust_algorithm",
-             help = "Clust. Algorithm", short = "-c",
-             type = "integer", default = 1)
-    p <- argparser::add_argument(p, "--gen_markers",
-           help = "Flag to indicate to genreate all markers",
-           short = "-m", flag = TRUE)
-    p <- argparser::add_argument(p, "--dot_markers [mfile]",
-           help = paste(
-            "Generate marker dot plots for each list of markers list in mfile.",
-            "Each line in mfile is location for a list of markers", sep = ""),
-           short = "-d", type = "character", default = NA)
-
-    # Parse the command line arguments
-    in_args <- if (is.null(in_args)) {
-        commandArgs(trailingOnly = TRUE)
-    } else {
-        in_args
-    }
-    argv <- argparser::parse_args(p, in_args)
-
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" ||
-                         argv$vis == "none")
-    valid_img_option <- (argv$img == "png" || argv$img == "pdf")
-    valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
-                       argv$qc == "scnorm" || argv$qc == "scater"  ||
-                       argv$qc == "edger-rle" || argv$qc == "edger-tmm" ||
-                       argv$qc == "edger-uq"
-    valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
-    if (!valid_in_options) {
-        print("Invalid image/visualization/qc option.")
-        print(p)
-        stop(paste("Invalid image/visualization/qc option : ", argv$img,
-                   "/", arg$vis, "/", argv$qc, sep = ""))
-    }
-
-    cat("",
-        "Root dir               : ", argv$root_dir, "\n",
-        "Data file              : ", argv$data_file_csv, "\n",
-        "Output dir             : ", argv$out_dir, "\n",
-        "QC Flag                : ", argv$qc, "\n",
-        "Visualization Opt      : ", argv$vis, "\n",
-        "Image Option           : ", argv$img, "\n",
-        "Test Option            : ", argv$test, "\n",
-        "Save BEER Objects      : ", argv$save, "\n",
-        "Included Genes list    : ", argv$inc, "\n",
-        "Execluded Genes list   : ", argv$exc, "\n",
-        "Load Objects from file : ", argv$load, "\n",
-        "Clustering Algorithm   : ", argv$clust_algorithm, "\n",
-        "Generate Markers Flag  : ", argv$gen_markers, "\n",
-        "Dot Markers List file  : ", argv$dot_markers, "\n")
-
-    options(future.globals.maxSize = MAXSIZE_LIMIT)
-    future::plan("multiprocess", workers = WORKERS_LIMIT)
-
-    seurat_cluster(argv$root_dir, argv$data_file_csv,
-                   argv$out_dir, argv$qc, argv$vis, argv$img,
-                   argv$test, argv$save, argv$inc, argv$exc,
-                   argv$clust_algorithm,
-                   argv$load, argv$gen_markers, argv$dot_markers)
-
-}
 
 #' @export
 run_seurat_qc <- function(in_args=NULL) {

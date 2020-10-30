@@ -92,7 +92,7 @@ qcload_10x_matrices <- function(base_dir, dir_paths, data_names, qc_function,
     mat10x_list <- du_lapply(seq_len(length(dir_paths)), function(i) {
         cat("Loading ", dir_paths[i], "...\n")
         mtx <- qc_function(paste(base_dir, dir_paths[i], sep = "/"),
-        	   inc_list_file, exc_list_file, qc_option)
+                  inc_list_file, exc_list_file, qc_option)
         colnames(mtx) <- stringr::str_c(data_names[i], colnames(mtx), sep = "-")
         mtx
     })
