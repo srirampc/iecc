@@ -43,10 +43,20 @@ get_qcstats <- function(outfile, indirs) {
 
 
 mcg_cell_filter <- function(dfx, print = T) {
+    mcg_sub_list <- grep("^AT[MC]G", rownames(dfx))
+    if(length(mcg_sub_list) == 0)
+        mcg_sub_list <- grep("^MT-", SingleCellExperiment::rowData(dfx)$Symbol)
+    if(length(mcg_sub_list) == 0){
+        if (print)
+            cat(" ", "no mt cells")
+       return(rep(TRUE, dim(dfx)[1]))
+    }
     per_cell <- scater::perCellQCMetrics(dfx,
-                         subset = list(MCG = grep("AT[MC]G", rownames(dfx))))
+                         subset = list(MCG = mcg_sub_list))
     mcgpct <- per_cell$subsets_MCG_percent
     log_mcg <- log10(mcgpct)
+    if (print)
+        cat(" ", log_mcg)
     # Backup if required: log_mcgf <- log_mcg
     log_mcg <- log_mcg[log_mcg > -2.3]
     mcg_mad <- mad(log_mcg)
@@ -145,12 +155,15 @@ apply_gene_filters <- function(dfx, print = T) {
 apply_qc <- function(expt_full_dir_path, include_genes_file,
                      exclude_genes_file) {
     dfx <- DropletUtils::read10xCounts(expt_full_dir_path)
-    #Require ? colnames(dfx) <- 1:dim(dfx)[2]
+    print(dfx)
+    cat("Read 10x data", dim(dfx)[1], dim(dfx)[2], rownames(dfx)[1:5], "\n")
     cxnames <- SingleCellExperiment::colData(dfx)[, "Barcode"]
     stopifnot(dim(dfx)[2] == length(cxnames))
     colnames(dfx) <- cxnames
     dfx <- apply_cell_filters(dfx, FALSE)
+    cat("After cell filters", dim(dfx)[1], dim(dfx)[2], "\n")
     dfx <- apply_gene_filters(dfx, FALSE)
+    cat("After gene filters", dim(dfx)[1], dim(dfx)[2], "\n")
     if (!is.null(include_genes_file) && !is.na(include_genes_file)) {
         gnames <- as.character(rownames(dfx))
         inc_df <- read.table(include_genes_file, header = TRUE,

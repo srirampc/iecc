@@ -46,7 +46,7 @@ build_workflow_argparser <- function() {
            help = "Output directory", type = "character")
     integ_help <- paste("Integratation method: one of ", "beer", "harmony",
                         "seurat")
-    p <- argparser::add_argument(p, "integ", help = qc_help,
+    p <- argparser::add_argument(p, "integ", help = integ_help,
                                 type = "character")
     qc_help <- paste("QC option to indicate to preform qc : one of ", "scran",
                 "scnorm", "scater", "edger-rle", "edger-tmm", "edger-uq")
@@ -152,8 +152,8 @@ run_integ_norm_qc_workflow <- function(in_args=NULL) {
         NA
     }
 
-    options(future.globals.maxSize = MAXSIZE_LIMIT)
-    future::plan("multiprocess", workers = WORKERS_LIMIT)
+    # options(future.globals.maxSize = MAXSIZE_LIMIT)
+    # future::plan("multiprocess", workers = WORKERS_LIMIT)
 
     if (!is.na(workflow_function)) {
         workflow_function(argv$root_dir, argv$data_file_csv,
