@@ -1,6 +1,6 @@
 
 MAXSIZE_LIMIT <- 4096 * (1024 ^ 2)
-WORKERS_LIMIT <- 16
+WORKERS_LIMIT <- 4
 #' @export
 run_cluster_analysis <- function(in_args = NULL) {
     # Create a parser
