@@ -684,7 +684,7 @@ build_custom_workflow_argparser <- function() {
              short = "-i", type = "character", default = NA)
     p <- argparser::add_argument(p, "--clust_algorithm",
              help = "Clust. Algorithm", short = "-c",
-             type = "character", default = 1)
+             type = "character", default = NULL)
     p <- argparser::add_argument(p, "--gen_markers",
              help = "Flag to indicate to genreate all markers",
              short = "-m", flag = TRUE)
