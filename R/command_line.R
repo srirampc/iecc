@@ -659,6 +659,10 @@ build_custom_workflow_argparser <- function() {
     p <- argparser::add_argument(p, "clust_file",
              help = "Subset ",
              type = "character")
+    integ_help <- paste("Integratation method: one of ", "beer", "harmony",
+                        "seurat")
+    p <- argparser::add_argument(p, "integ", help = integ_help,
+                                type = "character")
     qc_help <- paste("QC option to indicate to preform qc : one of ", "scran",
                 "scnorm", "scater", "edger-rle", "edger-tmm", "edger-uq")
     p <- argparser::add_argument(p, "--qc", help = qc_help, short = "-q",
@@ -697,6 +701,8 @@ build_custom_workflow_argparser <- function() {
 }
 
 validate_custom_workflow_args <- function(p, argv) {
+    valid_integ_option <- (argv$integ == "beer" || argv$integ == "harmony" ||
+                           argv$integ == "seurat")
     valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" ||
                          argv$vis == "none")
     valid_img_option <- (argv$img == "png" || argv$img == "pdf")
@@ -720,6 +726,7 @@ print_custom_workflow_args <- function(argv) {
         "Data file              : ", argv$data_file_csv, "\n",
         "Output dir             : ", argv$out_dir, "\n",
         "Clustering Resuts File : ", argv$clust_file, "\n",
+        "Integration Method     : ", argv$integ, "\n",
         "QC Flag                : ", argv$qc, "\n",
         "Visualization Opt      : ", argv$vis, "\n",
         "Image Option           : ", argv$img, "\n",
