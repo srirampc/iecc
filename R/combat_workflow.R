@@ -161,7 +161,8 @@ combat_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
     }
 
     all_markers_file <- if (gen_markers) {
-     paste(out_dir, paste(vis_option, "-combat-markers.tsv", sep = ""), sep = "/")
+     paste(out_dir, paste(vis_option, "-combat-markers.tsv", sep = ""),
+           sep = "/")
     } else {
      NA
     }

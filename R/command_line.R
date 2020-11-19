@@ -125,7 +125,7 @@ print_workflow_args <- function(argv) {
 }
 
 #' @export
-run_integ_norm_qc_workflow <- function(in_args=NULL) {
+run_integ_workflow <- function(in_args=NULL) {
     p <- build_workflow_argparser()
     # Parse the command line arguments
     print(in_args)
@@ -641,10 +641,11 @@ run_consensus_cluster <- function(in_args=NULL) {
                              argv$save, argv$write_matrix)
 }
 
-#' @export
-run_beer_custom_cluster <- function(in_args=NULL) {
+
+build_custom_workflow_argparser <- function() {
     # Create a parser
-    cmd_desc <- "Pre-process, Normalize, Integrate w. BEER with custom Cluster"
+    cmd_desc <- paste("Pre-process, Normalize, Integrate w.",
+                      "BEER/Harmony/Seurat with custom Cluster solution")
     p <- argparser::arg_parser(cmd_desc)
 
     # Add command line arguments
@@ -692,17 +693,10 @@ run_beer_custom_cluster <- function(in_args=NULL) {
               "Generate marker dot plots for each list of markers in mfile.",
               "Each line in mfile is location for a list of markers", sep = ""),
              short = "-d", type = "character", default = NA)
+    p
+}
 
-    # Parse the command line arguments
-    print(in_args)
-    in_args <- if (is.null(in_args)) {
-        commandArgs(trailingOnly = TRUE)
-    } else {
-        in_args
-    }
-    print(in_args)
-    argv <- argparser::parse_args(p, in_args)
-
+validate_custom_workflow_args <- function(p, argv) {
     valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" ||
                          argv$vis == "none")
     valid_img_option <- (argv$img == "png" || argv$img == "pdf")
@@ -718,6 +712,9 @@ run_beer_custom_cluster <- function(in_args=NULL) {
                    "/", arg$vis, "/", argv$qc, sep = ""))
     }
 
+}
+
+print_custom_workflow_args <- function(argv) {
     cat("",
         "Root dir               : ", argv$root_dir, "\n",
         "Data file              : ", argv$data_file_csv, "\n",
@@ -735,11 +732,42 @@ run_beer_custom_cluster <- function(in_args=NULL) {
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
         "Dot Markers List file  : ", argv$dot_markers, "\n")
 
-    options(future.globals.maxSize = MAXSIZE_LIMIT)
-    future::plan("multiprocess", workers = WORKERS_LIMIT)
+}
 
-    beer_custom_cluster(argv$root_dir, argv$data_file_csv,
+#' @export
+run_custom_integ_workflow <- function(in_args=NULL) {
+    p <- build_custom_workflow_argparser()
+    # Parse the command line arguments
+    print(in_args)
+    in_args <- if (is.null(in_args)) {
+        commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
+    }
+    print(in_args)
+    argv <- argparser::parse_args(p, in_args)
+
+    validate_custom_workflow_args(p, argv)
+    print_workflow_args(argv)
+
+    workflow_function <- if (argv$integ == "beer") {
+        beer_custom_cluster
+    } else if (argv$integ == "harmony") {
+        harmony_custom_cluster
+    } else if (argv$integ == "seurat") {
+        seurat_custom_cluster
+    } else {
+        NA
+    }
+
+    # options(future.globals.maxSize = MAXSIZE_LIMIT)
+    # future::plan("multiprocess", workers = WORKERS_LIMIT)
+
+    if (!is.na(workflow_function)) {
+        workflow_function(argv$root_dir, argv$data_file_csv,
                  argv$out_dir, argv$clust_file, argv$qc, argv$vis, argv$img,
                  argv$test, argv$save, argv$inc, argv$exc, argv$clust_algorithm,
                  argv$load, argv$gen_markers, argv$dot_markers)
+    }
+
 }

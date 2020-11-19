@@ -44,9 +44,9 @@ get_qcstats <- function(outfile, indirs) {
 
 mcg_cell_filter <- function(dfx, print = T) {
     mcg_sub_list <- grep("^AT[MC]G", rownames(dfx))
-    if(length(mcg_sub_list) == 0)
+    if (length(mcg_sub_list) == 0)
         mcg_sub_list <- grep("^MT-", SingleCellExperiment::rowData(dfx)$Symbol)
-    if(length(mcg_sub_list) == 0){
+    if (length(mcg_sub_list) == 0) {
         if (print)
             cat(" ", "no mt cells")
        return(rep(TRUE, dim(dfx)[1]))
