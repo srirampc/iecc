@@ -54,7 +54,7 @@ combined_pca <- function(seurat_obj, out_dir, image_option = "png") {
 harmony_integrate <- function(root_dir, data_file, out_dir, qc_option,
                               vis_option, img_option, save_option, save_suffix,
                               inc_list_file, exec_list_file,
-                              clust_algorithm) {
+                              clust_algorithm, subset_list=NULL) {
 
     data_df <- read.csv(data_file, header = TRUE, stringsAsFactors = FALSE)
     print(head(data_df))
@@ -63,13 +63,26 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_option,
     project_names <- data_df[, "project.names"]
 
     expr_mat_list <- if (!is.na(qc_option)) {
-        qcload_10x_matrices_union(root_dir, expt_dir_paths, project_names,
+         qcload_10x_matrices_union(root_dir, expt_dir_paths, project_names,
                         qc_normalize_matrix, inc_list_file, exec_list_file,
                         qc_option)
     } else {
-        load_10x_matrices_union(root_dir, expt_dir_paths, project_names)
+         load_10x_matrices_union(root_dir, expt_dir_paths, project_names)
     }
     dim_name <- "dataset"
+    if (!is.null(subset_list)) {
+        # TODO: subset list
+        nmat_list <- length(expr_mat_list)
+        expr_mat_list <- du_lapply(seq_len(nmat_list),
+            function(i) {
+                cnames <- intersect(colnames(expr_mat_list[i]),
+                                             subset_list)
+                if (length(cnames) > 0)
+                    expr_mat_list[[i]][, cnames]
+                else
+                    expr_mat_list[[i]]
+            })
+    }
     integrated_sobject <- combined_seurat_object(expr_mat_list,
                                                   short_names,
                                                   dim_name = dim_name)
@@ -192,7 +205,14 @@ harmony_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
 harmony_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
                    qc_option, vis_option, img_option, test_option, save_option,
                    inc_list_file, exec_list_file, clust_algorithm,
-                   robject_file, gen_markers, dot_markers_file) {
+                   robject_file, gen_markers, dot_markers_file,
+                   subset_list_file=NA) {
+
+    subset_list <- if (is.na(subset_list_file)) {
+        NULL
+    } else {
+        read.table(subset_list_file, header = FALSE)$V1
+    }
 
     clust_suffix <- "Clust-Algo-Custom"
     integrated_sobject <- if (!is.na(robject_file)) {
@@ -202,7 +222,8 @@ harmony_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
     } else {
         harmony_integrate(root_dir, data_file, out_dir, qc_option, "none",
                        img_option, save_option, clust_suffix,
-                       inc_list_file, exec_list_file, clust_algorithm)
+                       inc_list_file, exec_list_file, clust_algorithm,
+                        subset_list)
     }
     out_suffix <- ""
     clust_df <- read.table(cluster_file, header = FALSE,

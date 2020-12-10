@@ -86,22 +86,40 @@ build_workflow_argparser <- function() {
     p
 }
 
+validate_integ_option <- function(argv) {
+  integ_options <- c("beer", "harmony", "seurat")
+  argv$integ %in% integ_options
+}
+
+validate_vis_option <- function(argv) {
+  vis_options <- c("tsne", "umap", "none")
+  argv$vis %in% vis_options
+}
+
+validate_img_option <- function(argv) {
+  img_options <- c("png", "pdf")
+  argv$img %in% img_options
+}
+
+validate_qc_option <- function(argv) {
+  qc_options <- c("scran", "scnorm", "scater",
+                  "edger-rle", "edger-tmm", "edger-uq")
+  is.na(argv$qc)  || (argv$qc %in% qc_options)
+}
+
 validate_workflow_args <- function(p, argv) {
-    valid_integ_option <- (argv$integ == "beer" || argv$integ == "harmony" ||
-                           argv$integ == "seurat")
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" ||
-                         argv$vis == "none")
-    valid_img_option <- (argv$img == "png" || argv$img == "pdf")
-    valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
-                       argv$qc == "scnorm" || argv$qc == "scater"  ||
-                       argv$qc == "edger-rle" || argv$qc == "edger-tmm" ||
-                       argv$qc == "edger-uq"
-    valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
+    valid_integ_option <- validate_integ_option(argv)
+    valid_vis_option <- validate_vis_option(argv)
+    valid_img_option <- validate_img_option(argv)
+    valid_qc_option <- validate_qc_option(argv)
+    valid_in_options <- valid_integ_option && valid_vis_option &&
+                          valid_img_option && valid_qc_option
     if (!valid_in_options) {
-        print("Invalid image/visualization/qc option.")
+        print("Invalid integ/image/visualization/qc option.")
         print(p)
-        stop(paste("Invalid image/visualization/qc option : ", argv$img,
-                   "/", arg$vis, "/", argv$qc, sep = ""))
+        stop(paste("Invalid integ/image/visualization/qc option : ",
+                   argv$integ, "/", argv$img, "/", arg$vis, "/", argv$qc,
+                   sep = ""))
     }
 }
 
@@ -215,22 +233,20 @@ run_beer_cluster_recurse <- function(in_args=NULL) {
     }
     argv <- argparser::parse_args(p, in_args)
 
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" ||
-                         argv$vis == "none")
-    valid_img_option <- (argv$img == "png" || argv$img == "pdf")
-    valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
-                       argv$qc == "scnorm" || argv$qc == "scater"  ||
-                       argv$qc == "edger-rle" || argv$qc == "edger-tmm" ||
-                       argv$qc == "edger-uq"
+    valid_vis_option <- validate_vis_option(argv)
+    valid_img_option <- validate_img_option(argv)
+    valid_qc_option <- validate_qc_option(argv)
     valid_ambig_option <- (argv$ambig_algorithm == "1" ||
                            argv$ambig_algorithm == "2")
-    valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
+    valid_in_options <- valid_vis_option && valid_img_option &&
+                        valid_qc_option && valid_ambig_option
 
     if (!valid_in_options) {
-        print("Invalid image/visualization/qc option.")
+        print("Invalid image/visualization/qc/ambig option.")
         print(p)
-        stop(paste("Invalid image/visualization/qc option : ", argv$img,
-                   "/", arg$vis, "/", argv$qc, sep = ""))
+        stop(paste("Invalid image/visualization/qc/ambig option : ", argv$img,
+                   "/", arg$vis, "/", argv$qc, "/", argv$ambig_algorithm,
+                   sep = ""))
     }
 
     cat("",
@@ -642,7 +658,7 @@ run_consensus_cluster <- function(in_args=NULL) {
 }
 
 
-build_custom_workflow_argparser <- function() {
+build_cust_wflow_argparser <- function() {
     # Create a parser
     cmd_desc <- paste("Pre-process, Normalize, Integrate w.",
                       "BEER/Harmony/Seurat with custom Cluster solution")
@@ -665,8 +681,9 @@ build_custom_workflow_argparser <- function() {
                                 type = "character")
     qc_help <- paste("QC option to indicate to preform qc : one of ", "scran",
                 "scnorm", "scater", "edger-rle", "edger-tmm", "edger-uq")
-    p <- argparser::add_argument(p, "--qc", help = qc_help, short = "-q",
-                                 type = "character", default = NA)
+    p <- argparser::add_argument(p, "--qc",
+             help = qc_help,
+             short = "-q", type = "character", default = NA)
     p <- argparser::add_argument(p, "--vis",
              help = "Visualization option should be tsne/umap /none",
              short = "-v", default = "umap")
@@ -677,8 +694,10 @@ build_custom_workflow_argparser <- function() {
              help = "Markers test option should be one wilcox/roc ",
              short = "-t", default = "wilcox")
     p <- argparser::add_argument(p, "--save",
-             help = "Save Intermediate Objects", short = "-s", flag = TRUE)
-    p <- argparser::add_argument(p, "--load", help = "Load Objects from File",
+             help = "Save Intermediate Objects",
+             short = "-s", flag = TRUE)
+    p <- argparser::add_argument(p, "--load",
+             help = "Load Objects from File",
              short = "-l", type = "character", default = NA)
     p <- argparser::add_argument(p, "--exc [glist]",
              help = "File containing list of inc. genes (default:None)",
@@ -697,20 +716,19 @@ build_custom_workflow_argparser <- function() {
               "Generate marker dot plots for each list of markers in mfile.",
               "Each line in mfile is location for a list of markers", sep = ""),
              short = "-d", type = "character", default = NA)
+    p <- argparser::add_argument(p, "--subset_list_file",
+             help = "List of cells to be subsetted",
+             short = "-u", default = NA)
     p
 }
 
-validate_custom_workflow_args <- function(p, argv) {
-    valid_integ_option <- (argv$integ == "beer" || argv$integ == "harmony" ||
-                           argv$integ == "seurat")
-    valid_vis_option <- (argv$vis == "tsne" || argv$vis == "umap" ||
-                         argv$vis == "none")
-    valid_img_option <- (argv$img == "png" || argv$img == "pdf")
-    valid_qc_option <- is.na(argv$qc)  || argv$qc == "scran" ||
-                       argv$qc == "scnorm" || argv$qc == "scater"  ||
-                       argv$qc == "edger-rle" || argv$qc == "edger-tmm" ||
-                       argv$qc == "edger-uq"
-    valid_in_options <- valid_vis_option && valid_img_option && valid_qc_option
+validate_cust_wflow_args <- function(p, argv) {
+    valid_integ_option <- validate_integ_option(argv)
+    valid_vis_option <- validate_vis_option(argv)
+    valid_img_option <- validate_img_option(argv)
+    valid_qc_option <- validate_qc_option(argv)
+    valid_in_options <- valid_integ_option && valid_vis_option &&
+                        valid_img_option && valid_qc_option
     if (!valid_in_options) {
         print("Invalid image/visualization/qc option.")
         print(p)
@@ -720,7 +738,7 @@ validate_custom_workflow_args <- function(p, argv) {
 
 }
 
-print_custom_workflow_args <- function(argv) {
+print_cust_wflow_args <- function(argv) {
     cat("",
         "Root dir               : ", argv$root_dir, "\n",
         "Data file              : ", argv$data_file_csv, "\n",
@@ -737,13 +755,14 @@ print_custom_workflow_args <- function(argv) {
         "Load Objects from file : ", argv$load, "\n",
         "Clustering Algorithm   : ", argv$clust_algorithm, "\n",
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
-        "Dot Markers List file  : ", argv$dot_markers, "\n")
+        "Dot Markers List file  : ", argv$dot_markers, "\n",
+        "Subset List File       : ", argv$subset_list_file, "\n")
 
 }
 
 #' @export
 run_custom_integ_workflow <- function(in_args=NULL) {
-    p <- build_custom_workflow_argparser()
+    p <- build_cust_wflow_argparser()
     # Parse the command line arguments
     print(in_args)
     in_args <- if (is.null(in_args)) {
@@ -754,8 +773,8 @@ run_custom_integ_workflow <- function(in_args=NULL) {
     print(in_args)
     argv <- argparser::parse_args(p, in_args)
 
-    validate_custom_workflow_args(p, argv)
-    print_workflow_args(argv)
+    validate_cust_wflow_args(p, argv)
+    print_cust_wflow_args(argv)
 
     workflow_function <- if (argv$integ == "beer") {
         beer_custom_cluster
@@ -774,7 +793,8 @@ run_custom_integ_workflow <- function(in_args=NULL) {
         workflow_function(argv$root_dir, argv$data_file_csv,
                  argv$out_dir, argv$clust_file, argv$qc, argv$vis, argv$img,
                  argv$test, argv$save, argv$inc, argv$exc, argv$clust_algorithm,
-                 argv$load, argv$gen_markers, argv$dot_markers)
+                 argv$load, argv$gen_markers, argv$dot_markers,
+                 argv$subset_list_file)
     }
 
 }

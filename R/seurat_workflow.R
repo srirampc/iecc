@@ -48,7 +48,7 @@ create_seurat_objects_list <- function(mat10x_list, data_names,
     })
 }
 
-load_10x_seurat_objects <- function(base_dir, dir_paths, data_names,
+load_10x_seurat_objs <- function(base_dir, dir_paths, data_names,
                         short_names, dim_name = "dataset", min_cells = 3,
                         min_feats = 200, nfeats = 2000) {
 
@@ -60,7 +60,7 @@ load_10x_seurat_objects <- function(base_dir, dir_paths, data_names,
     mat10x_sobjects
 }
 
-load_10x_seurat_objects_union <- function(base_dir, dir_paths, data_names,
+load_10x_seurat_objs_union <- function(base_dir, dir_paths, data_names,
                         short_names, dim_name = "dataset", min_cells = 3,
                         min_feats = 200, nfeats = 2000) {
 
@@ -72,13 +72,27 @@ load_10x_seurat_objects_union <- function(base_dir, dir_paths, data_names,
     mat10x_sobjects
 }
 
-qcload_10x_seurat_objects <- function(base_dir, dir_paths, data_names,
+qcload_10x_seurat_objs <- function(base_dir, dir_paths, data_names,
           short_names, qc_function, inc_list_file, exc_list_file, qc_option,
+          subset_list = NULL,
           dim_name = "dataset", nfeats = 2000, min_cells = 2, min_feats = 200) {
 
     mat10x_list <- qcload_10x_matrices(base_dir, dir_paths, data_names,
                                 qc_function, inc_list_file, exc_list_file,
                                 qc_option)
+    if (!is.null(subset_list)) {
+        # TODO: subset list
+        nmat_list <- length(mat10x_list)
+        mat10x_list <- du_lapply(seq_len(nmat_list),
+            function(i) {
+                cnames <- intersect(colnames(mat10x_list[i]),
+                                             subset_list)
+                if (length(cnames) > 0)
+                    mat10x_list[[i]][, cnames]
+                else
+                    mat10x_list[[i]]
+            })
+    }
 
     # Should Normalize ? sobj = NormalizeData(sobj)
     mat10x_sobjects <- create_seurat_objects_list(
@@ -88,13 +102,27 @@ qcload_10x_seurat_objects <- function(base_dir, dir_paths, data_names,
     mat10x_sobjects
 }
 
-qcload_10x_seurat_objects_union <- function(base_dir, dir_paths, data_names,
+qcload_10x_seurat_objs_union <- function(base_dir, dir_paths, data_names,
      short_names, qc_function, inc_list_file, exc_list_file, qc_option,
+     subset_list=NULL,
      dim_name = "dataset", nfeats = 2000, min_cells = 2, min_feats = 200) {
 
     mat10x_list <- qcload_10x_matrices_union(base_dir, dir_paths, data_names,
                                 qc_function, inc_list_file, exc_list_file,
                                 qc_option)
+    if (!is.null(subset_list)) {
+        # TODO: subset list
+        nmat_list <- length(mat10x_list)
+        mat10x_list <- du_lapply(seq_len(nmat_list),
+            function(i) {
+                cnames <- intersect(colnames(mat10x_list[i]),
+                                             subset_list)
+                if (length(cnames) > 0)
+                    mat10x_list[[i]][, cnames]
+                else
+                    mat10x_list[[i]]
+            })
+    }
 
     # Should Normalize ? sobj = NormalizeData(sobj)
     mat10x_sobjects <- create_seurat_objects_list(
@@ -317,7 +345,8 @@ seurat_combined_tsne <- function(seurat_object, out_dir, reduce_by = "pca",
 
 seurat_integrate <- function(root_dir, data_file, out_dir, qc_option,
                            vis_option, img_option, save_option, save_suffix,
-                           inc_list_file, exec_list_file, clust_algorithm) {
+                           inc_list_file, exec_list_file, clust_algorithm,
+                           subset_list=NULL) {
     data_df <- read.csv(data_file, header = TRUE, stringsAsFactors = FALSE)
     print(head(data_df))
     expt_dir_paths <- data_df[, "dir.paths"]
@@ -325,12 +354,13 @@ seurat_integrate <- function(root_dir, data_file, out_dir, qc_option,
     project_names <- data_df[, "project.names"]
 
     seurat_obj_lst <- if (!is.na(qc_option)) {
-        qcload_10x_seurat_objects_union(root_dir, expt_dir_paths,
+        qcload_10x_seurat_objs_union(root_dir, expt_dir_paths,
                             project_names, short_names, qc_normalize_matrix,
-                            inc_list_file, exec_list_file, qc_option)
+                            inc_list_file, exec_list_file, qc_option,
+                            subset_list)
     } else {
-        load_10x_seurat_objects(root_dir, expt_dir_paths, project_names,
-                                short_names)
+        load_10x_seurat_objs(root_dir, expt_dir_paths, project_names,
+                                short_names, subset_list)
     }
 
     integrated_sobject <- integrate_seurat_objects(seurat_obj_lst, 16000)
@@ -428,8 +458,14 @@ seurat_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
 seurat_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
                   qc_option, vis_option, img_option, test_option, save_option,
                   inc_list_file, exec_list_file, clust_algorithm,
-                  robject_file, gen_markers, dot_markers_file) {
+                  robject_file, gen_markers, dot_markers_file,
+                  subset_list_file=NA) {
 
+    subset_list <- if (is.na(subset_list_file)) {
+        NULL
+    } else {
+        read.table(subset_list_file, header = FALSE)$V1
+    }
     clust_suffix <- "Clust-Algo-Custom"
     integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
@@ -438,7 +474,8 @@ seurat_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
     } else {
         seurat_integrate(root_dir, data_file, out_dir, qc_option, "none",
                        img_option, save_option, clust_suffix,
-                       inc_list_file, exec_list_file, clust_algorithm)
+                       inc_list_file, exec_list_file, clust_algorithm,
+                       subset_list)
     }
     out_suffix <- ""
     clust_df <- read.table(cluster_file, header = FALSE,

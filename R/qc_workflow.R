@@ -216,7 +216,7 @@ apply_qc_matrix <- function(expt_full_dir_path, include_genes_file,
     ctmtx <- SingleCellExperiment::counts(dfx)
     print(dim(ctmtx))
     rownames(ctmtx) <- rownames(dfx)
-    #q? colnames(ctmtx) <- 1:dim(dfx)[2]
+    #Check if reqd?: colnames(ctmtx) <- 1:dim(dfx)[2]
     colnames(ctmtx) <- SingleCellExperiment::colData(dfx)[, "Barcode"]
     ctmtx
 }
@@ -228,7 +228,7 @@ qc_normalize_matrix <- function(expt_full_dir_path, include_genes_file,
     ctmtx <- SingleCellExperiment::counts(dfx)
     print(dim(ctmtx))
     rownames(ctmtx) <- rownames(dfx)
-    #Q? colnames(ctmtx) <- 1:dim(dfx)[2]
+    #Check if reqd? colnames(ctmtx) <- 1:dim(dfx)[2]
     colnames(ctmtx) <- SingleCellExperiment::colData(dfx)[, "Barcode"]
     ctmtx
 }
