@@ -81,17 +81,25 @@ qcload_10x_seurat_objs <- function(base_dir, dir_paths, data_names,
                                 qc_function, inc_list_file, exc_list_file,
                                 qc_option)
     if (!is.null(subset_list)) {
-        # TODO: subset list
         nmat_list <- length(mat10x_list)
-        mat10x_list <- du_lapply(seq_len(nmat_list),
+        tmp_mat_list <- du_lapply(seq_len(nmat_list),
             function(i) {
-                cnames <- intersect(colnames(mat10x_list[i]),
+                cnames <- intersect(colnames(mat10x_list[[i]]),
                                              subset_list)
-                if (length(cnames) > 0)
+                if (length(cnames) > 0) {
+                    cat("Subset for ", short_names[i], ": ", 
+                        dim(mat10x_list[[i]]), length(subset_list),
+                        length(cnames),
+                        dim(mat10x_list[[i]][, cnames]), "\n")
                     mat10x_list[[i]][, cnames]
-                else
+                } else {
+                    cat("Subset for ", short_names[i], ": ",
+                        length(subset_list), length(cnames),
+                        dim(mat10x_list[[i]]), "\n")
                     mat10x_list[[i]]
+                }
             })
+        mat10x_list <- tmp_mat_list
     }
 
     # Should Normalize ? sobj = NormalizeData(sobj)
@@ -426,8 +434,17 @@ seurat_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
                            img_option, test_option, save_option,
                            inc_list_file, exec_list_file,
                            clust_algorithm, robject_file,
-                           gen_markers, dot_markers_file) {
-    clust_suffix <- paste("Clust-Algo-", clust_algorithm, sep = "")
+                           gen_markers, dot_markers_file,
+                           subset_list_file=NA) {
+
+    subset_list <- if (is.na(subset_list_file)) {
+        NULL
+    } else {
+        read.table(subset_list_file, header = FALSE, 
+                   stringsAsFactors = FALSE)$V1
+    }
+
+    clust_suffix <- paste("-c", clust_algorithm, sep = "")
     integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
         load(robject_file)
@@ -435,7 +452,8 @@ seurat_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
     } else {
         seurat_integrate(root_dir, data_file, out_dir, qc_option, vis_option,
                          img_option, save_option, clust_suffix,
-                         inc_list_file, exec_list_file, clust_algorithm)
+                         inc_list_file, exec_list_file, clust_algorithm,
+                         subset_list)
     }
     print(integrated_sobject@reductions)
 
@@ -458,15 +476,9 @@ seurat_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
 seurat_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
                   qc_option, vis_option, img_option, test_option, save_option,
                   inc_list_file, exec_list_file, clust_algorithm,
-                  robject_file, gen_markers, dot_markers_file,
-                  subset_list_file=NA) {
+                  robject_file, gen_markers, dot_markers_file) {
 
-    subset_list <- if (is.na(subset_list_file)) {
-        NULL
-    } else {
-        read.table(subset_list_file, header = FALSE)$V1
-    }
-    clust_suffix <- "Clust-Algo-Custom"
+    clust_suffix <- paste("-xc", clust_algorithm, sep = "")
     integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
         load(robject_file)
@@ -474,8 +486,7 @@ seurat_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
     } else {
         seurat_integrate(root_dir, data_file, out_dir, qc_option, "none",
                        img_option, save_option, clust_suffix,
-                       inc_list_file, exec_list_file, clust_algorithm,
-                       subset_list)
+                       inc_list_file, exec_list_file, clust_algorithm)
     }
     out_suffix <- ""
     clust_df <- read.table(cluster_file, header = FALSE,

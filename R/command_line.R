@@ -82,6 +82,9 @@ build_workflow_argparser <- function() {
             "Generate marker dot plots for each list of markers list in mfile.",
             "Each line in mfile is location for a list of markers", sep = ""),
             short = "-d", type = "character", default = NA)
+    p <- argparser::add_argument(p, "--subset_list_file",
+            help = "List of cells to be subsetted",
+            short = "-u", default = NA)
 
     p
 }
@@ -139,7 +142,8 @@ print_workflow_args <- function(argv) {
         "Load Objects from file : ", argv$load, "\n",
         "Clustering Algorithm   : ", argv$clust_algorithm, "\n",
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
-        "Dot Markers List file  : ", argv$dot_markers, "\n")
+        "Dot Markers List file  : ", argv$dot_markers, "\n",
+        "Subset List File       : ", argv$subset_list_file, "\n")
 }
 
 #' @export
@@ -177,7 +181,8 @@ run_integ_workflow <- function(in_args=NULL) {
         workflow_function(argv$root_dir, argv$data_file_csv,
                     argv$out_dir, argv$qc, argv$vis, argv$img, argv$test,
                     argv$save, argv$inc, argv$exc, argv$clust_algorithm,
-                    argv$load, argv$gen_markers, argv$dot_markers)
+                    argv$load, argv$gen_markers, argv$dot_markers,
+                    argv$subset_list_file)
     }
 }
 
@@ -716,9 +721,6 @@ build_cust_wflow_argparser <- function() {
               "Generate marker dot plots for each list of markers in mfile.",
               "Each line in mfile is location for a list of markers", sep = ""),
              short = "-d", type = "character", default = NA)
-    p <- argparser::add_argument(p, "--subset_list_file",
-             help = "List of cells to be subsetted",
-             short = "-u", default = NA)
     p
 }
 
@@ -755,8 +757,7 @@ print_cust_wflow_args <- function(argv) {
         "Load Objects from file : ", argv$load, "\n",
         "Clustering Algorithm   : ", argv$clust_algorithm, "\n",
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
-        "Dot Markers List file  : ", argv$dot_markers, "\n",
-        "Subset List File       : ", argv$subset_list_file, "\n")
+        "Dot Markers List file  : ", argv$dot_markers, "\n")
 
 }
 
@@ -797,4 +798,64 @@ run_custom_integ_workflow <- function(in_args=NULL) {
                  argv$subset_list_file)
     }
 
+}
+
+#'@export
+emit_seurat_clusters <- function(in_args=NULL){
+    # Create a parser
+    cmd_desc <- paste("Write Cluster table from Seurat Object File")
+    p <- argparser::arg_parser(cmd_desc)
+
+    # Add command line arguments
+    p <- argparser::add_argument(p, "integ_seurat_obj_file",
+             help = "Seurat Object File", type = "character")
+    p <- argparser::add_argument(p, "clust_file",
+             help = "Output Cluster File", type = "character")
+
+    in_args <- if (is.null(in_args)) {
+        commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
+    }
+    # Parse the command line arguments
+    argv <- argparser::parse_args(p, in_args)
+    #
+    load(argv$integ_seurat_obj_file)                                         
+    write.table(integrated_sobject@active.ident, argv$clust_file, sep="\t",
+                quote=F, col.names=F)
+}
+
+#'@export
+make_scsa_csv <- function(in_args=NULL){
+    # Create a parser
+    cmd_desc <- paste("Make csv input file SCSA")
+    p <- argparser::arg_parser(cmd_desc)
+
+    # Add command line arguments
+    p <- argparser::add_argument(p, "genes_table",
+             help = "Output : genes tsv file (one of files from 10X data)", 
+             type = "character")
+    p <- argparser::add_argument(p, "in_file",
+             help = "Input : UMAP TSV File generated from all markers", 
+             type = "character")
+    p <- argparser::add_argument(p, "out_file",
+             help = "Output : UMAP csv File generated from SCSA py", 
+             type = "character")
+
+    in_args <- if (is.null(in_args)) {
+        commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
+    }
+    # Parse the command line arguments
+    argv <- argparser::parse_args(p, in_args)
+    dfx2 = read.table(argv$genes_table, sep="\t", stringsAsFactors=F)
+    colnames(dfx2) = c("gene_id", "gene")
+    dfx = read.table(argv$in_file,sep="\t", header=T, stringsAsFactors=F)
+    colnames(dfx) = c("p_val","avg_logFC","pct.1","pct.2","p_val_adj",
+                      "cluster", "gene_id")
+    dfx3 = merge(dfx, dfx2)
+    dfx3 = dfx3[, c("p_val","avg_logFC","pct.1","pct.2","p_val_adj",
+                    "cluster", "gene")]
+    write.csv(dfx3, argv$out_file, row.names=F)
 }

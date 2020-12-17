@@ -62,14 +62,30 @@ beer_integrate <- function(root_dir, data_file, out_dir, qc_option, vis_option,
     } else {
         load_10x_matrices_union(root_dir, expt_dir_paths, project_names)
     }
+    if (!is.null(subset_list)) {
+        nmat_list <- length(athaliana_mlist)
+        tmp_mat_list <- du_lapply(seq_len(nmat_list),
+            function(i) {
+                cnames <- intersect(colnames(athaliana_mlist[[i]]),
+                                             subset_list)
+                if (length(cnames) > 0) {
+                    cat("Subset for ", short_names[i], ": ", 
+                        dim(athaliana_mlist[[i]]), length(subset_list),
+                        length(cnames),
+                        dim(athaliana_mlist[[i]][, cnames]), "\n")
+                    athaliana_mlist[[i]][, cnames]
+                } else {
+                    cat("Subset for ", short_names[i], ": ",
+                        length(subset_list), length(cnames),
+                        dim(athaliana_mlist[[i]]), "\n")
+                    athaliana_mlist[[i]]
+                }
+            })
+        thaliana_mlist <- tmp_mat_list
+    }
     clst <- combined_expr_matrix(athaliana_mlist, short_names)
     athaliana_combmat <- clst[[1]]
     athaliana_batch_names <- clst[[2]]
-    if (!is.null(subset_list)) {
-        # TODO: check
-        athaliana_combmat <- athaliana_combmat[, subset_list]
-        athaliana_batch_names <- athaliana_batch_names[subset_list]
-    }
     beer_obj <- BEER::BEER(athaliana_combmat, athaliana_batch_names)
     integrated_sobject <- beer_obj$seurat
     integrated_sobject@meta.data["dataset"] <- athaliana_batch_names
@@ -132,9 +148,17 @@ beer_find_markers <- function(integrated_sobject, out_dir, vis_option,
 beer_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
                         img_option, test_option, save_option, inc_list_file,
                         exec_list_file, clust_algorithm,
-                        robject_file, gen_markers, dot_markers_file) {
+                        robject_file, gen_markers, dot_markers_file,
+                        subset_list_file=NA) {
 
-    clust_suffix <- paste("Clust-Algo-", clust_algorithm, sep = "")
+    subset_list <- if (is.na(subset_list_file)) {
+        NULL
+    } else {
+        read.table(subset_list_file, header = FALSE,
+                   stringsAsFactors = FALSE)$V1
+    }
+
+    clust_suffix <- paste("-c", clust_algorithm, sep = "")
     integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
         load(robject_file)
@@ -142,7 +166,7 @@ beer_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
     } else {
         beer_integrate(root_dir, data_file, out_dir, qc_option, vis_option,
            img_option, save_option, clust_suffix,
-           inc_list_file, exec_list_file, clust_algorithm)
+           inc_list_file, exec_list_file, clust_algorithm, subset_list)
     }
 
 
@@ -290,16 +314,9 @@ beer_cluster_recurse <- function(rdata_file, data_file_csv, known_mg_file,
 beer_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
                     qc_option, vis_option, img_option, test_option, save_option,
                     inc_list_file, exec_list_file, clust_algorithm,
-                    robject_file, gen_markers, dot_markers_file,
-                    subset_list_file=NA) {
+                    robject_file, gen_markers, dot_markers_file){
 
-    subset_list <- if (is.na(subset_list_file)) {
-        NULL
-    } else {
-        read.table(subset_list_file, header = FALSE)$V1
-    }
-
-    clust_suffix <- "Clust-Algo-Custom"
+    clust_suffix <- paste("-xc", clust_algorithm, sep = "")
     integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
         load(robject_file)
@@ -307,8 +324,7 @@ beer_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
     } else {
         beer_integrate(root_dir, data_file, out_dir, qc_option, "none",
                        img_option, save_option, clust_suffix,
-                       inc_list_file, exec_list_file, clust_algorithm,
-                       subset_list)
+                       inc_list_file, exec_list_file, clust_algorithm)
     }
     out_suffix <- ""
     clust_df <- read.table(cluster_file, header = FALSE,

@@ -71,17 +71,25 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_option,
     }
     dim_name <- "dataset"
     if (!is.null(subset_list)) {
-        # TODO: subset list
         nmat_list <- length(expr_mat_list)
-        expr_mat_list <- du_lapply(seq_len(nmat_list),
+        tmp_mat_list <- du_lapply(seq_len(nmat_list),
             function(i) {
-                cnames <- intersect(colnames(expr_mat_list[i]),
+                cnames <- intersect(colnames(expr_mat_list[[i]]),
                                              subset_list)
-                if (length(cnames) > 0)
+                if (length(cnames) > 0) {
+                    cat("Subset for ", short_names[i], ": ", 
+                        dim(expr_mat_list[[i]]), length(subset_list),
+                        length(cnames),
+                        dim(expr_mat_list[[i]][, cnames]), "\n")
                     expr_mat_list[[i]][, cnames]
-                else
+                } else {
+                    cat("Subset for ", short_names[i], ": ",
+                        length(subset_list), length(cnames),
+                        dim(expr_mat_list[[i]]), "\n")
                     expr_mat_list[[i]]
+                }
             })
+        expr_mat_list <- tmp_mat_list
     }
     integrated_sobject <- combined_seurat_object(expr_mat_list,
                                                   short_names,
@@ -169,9 +177,17 @@ harmony_find_markers <- function(integrated_sobject, out_dir, vis_option,
 harmony_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
                             img_option, test_option, save_option,
                             inc_list_file, exec_list_file, clust_algorithm,
-                            robject_file, gen_markers, dot_markers_file) {
+                            robject_file, gen_markers, dot_markers_file,
+                            subset_list_file=NA) {
 
-    clust_suffix <- paste("Clust-Algo-", clust_algorithm, sep = "")
+    subset_list <- if (is.na(subset_list_file)) {
+        NULL
+    } else {
+        read.table(subset_list_file, header = FALSE,
+                   stringsAsFactors = FALSE)$V1
+    }
+
+    clust_suffix <- paste("-c", clust_algorithm, sep = "")
     cat("C", clust_algorithm, clust_suffix)
     integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
@@ -180,7 +196,8 @@ harmony_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
     } else {
         harmony_integrate(root_dir, data_file, out_dir, qc_option, vis_option,
                       img_option, save_option, clust_suffix,
-                      inc_list_file, exec_list_file, clust_algorithm)
+                      inc_list_file, exec_list_file, clust_algorithm,
+                      subset_list)
     }
     print(integrated_sobject@reductions)
 
@@ -205,16 +222,9 @@ harmony_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
 harmony_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
                    qc_option, vis_option, img_option, test_option, save_option,
                    inc_list_file, exec_list_file, clust_algorithm,
-                   robject_file, gen_markers, dot_markers_file,
-                   subset_list_file=NA) {
+                   robject_file, gen_markers, dot_markers_file){
 
-    subset_list <- if (is.na(subset_list_file)) {
-        NULL
-    } else {
-        read.table(subset_list_file, header = FALSE)$V1
-    }
-
-    clust_suffix <- "Clust-Algo-Custom"
+    clust_suffix <- paste("-xc", clust_algorithm, sep = "")
     integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
         load(robject_file)
@@ -222,8 +232,7 @@ harmony_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
     } else {
         harmony_integrate(root_dir, data_file, out_dir, qc_option, "none",
                        img_option, save_option, clust_suffix,
-                       inc_list_file, exec_list_file, clust_algorithm,
-                        subset_list)
+                       inc_list_file, exec_list_file, clust_algorithm)
     }
     out_suffix <- ""
     clust_df <- read.table(cluster_file, header = FALSE,
