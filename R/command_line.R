@@ -1,6 +1,6 @@
 
-MAXSIZE_LIMIT <- 4096 * (1024 ^ 2)
-WORKERS_LIMIT <- 4
+g_maxsize_limit <- 4096 * (1024 ^ 2)
+
 #' @export
 run_cluster_analysis <- function(in_args = NULL) {
     # Create a parser
@@ -50,41 +50,44 @@ build_workflow_argparser <- function() {
                                 type = "character")
     qc_help <- paste("QC option to indicate to preform qc : one of ", "scran",
                 "scnorm", "scater", "edger-rle", "edger-tmm", "edger-uq")
-    p <- argparser::add_argument(p, "--qc", help = qc_help, short = "-q",
-                 type = "character", default = NA)
-    p <- argparser::add_argument(p, "--vis",
-            help = "Visualization option should be tsne/umap/none",
-            short = "-v", default = "umap")
+    p <- argparser::add_argument(p, "--clust_algorithm",
+            help = "Clust. Algorithm",
+            short = "-c", type = "integer", default = 1)
+    p <- argparser::add_argument(p, "--dot_markers [mfile]",
+            help = paste(
+            "Generate marker dot plots for each list of markers list in mfile.",
+            "Each line in mfile is location for a list of markers", sep = ""),
+            short = "-d", type = "character", default = NA)
     p <- argparser::add_argument(p, "--img",
             help = "Output image option should be one png/pdf ",
             short = "-g", default = "png")
-    p <- argparser::add_argument(p, "--test",
-            help = "Markers test option should be one wilcox/roc ",
-            short = "-t", default = "wilcox")
-    p <- argparser::add_argument(p, "--save",
-            help = "Save Intermediate Objects", short = "-s", flag = TRUE)
-    p <- argparser::add_argument(p, "--load", help = "Load Objects from File",
-            short = "-l", type = "character", default = NA)
     p <- argparser::add_argument(p, "--exc [glist]",
             help = "File containing list of inc. genes (default:None)",
             short = "-e", type = "character", default = NA)
     p <- argparser::add_argument(p, "--inc [glist]",
             help = "File containing list of exc. genes (default:None)",
             short = "-i", type = "character", default = NA)
-    p <- argparser::add_argument(p, "--clust_algorithm",
-            help = "Clust. Algorithm", short = "-c",
-            type = "integer", default = 1)
+    p <- argparser::add_argument(p, "--load", help = "Load Objects from File",
+            short = "-l", type = "character", default = NA)
     p <- argparser::add_argument(p, "--gen_markers",
             help = "Flag to indicate to genreate all markers",
             short = "-m", flag = TRUE)
-    p <- argparser::add_argument(p, "--dot_markers [mfile]",
-            help = paste(
-            "Generate marker dot plots for each list of markers list in mfile.",
-            "Each line in mfile is location for a list of markers", sep = ""),
-            short = "-d", type = "character", default = NA)
+    p <- argparser::add_argument(p, "--qc", help = qc_help,
+            short = "-q", type = "character", default = NA)
+    p <- argparser::add_argument(p, "--vis",
+            help = "Visualization option should be tsne/umap/none",
+            short = "-v", default = "umap")
+    p <- argparser::add_argument(p, "--test",
+            help = "Markers test option should be one wilcox/roc ",
+            short = "-t", default = "wilcox")
+    p <- argparser::add_argument(p, "--save",
+            help = "Save Intermediate Objects",
+            short = "-s", flag = TRUE)
     p <- argparser::add_argument(p, "--subset_list_file",
             help = "List of cells to be subsetted",
             short = "-u", default = NA)
+    p <- argparser::add_argument(p, "--workers", help = "No. of workers",
+            short = "-w", type = "integer", default = 1)
 
     p
 }
@@ -143,7 +146,8 @@ print_workflow_args <- function(argv) {
         "Clustering Algorithm   : ", argv$clust_algorithm, "\n",
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
         "Dot Markers List file  : ", argv$dot_markers, "\n",
-        "Subset List File       : ", argv$subset_list_file, "\n")
+        "Subset List File       : ", argv$subset_list_file, "\n",
+        "Workers Limit          : ", argv$workers, "\n")
 }
 
 #' @export
@@ -174,8 +178,10 @@ run_integ_workflow <- function(in_args=NULL) {
         NA
     }
 
-    # options(future.globals.maxSize = MAXSIZE_LIMIT)
-    # future::plan("multiprocess", workers = WORKERS_LIMIT)
+    if (argv$workers > 1) {
+       options(future.globals.maxSize = g_maxsize_limit)
+       future::plan("multiprocess", workers = argv$workers)
+    }
 
     if (!is.na(workflow_function)) {
         workflow_function(argv$root_dir, argv$data_file_csv,
@@ -268,7 +274,7 @@ run_beer_cluster_recurse <- function(in_args=NULL) {
         "Markers File           : ", argv$markers_file, "\n",
         "Dot Markers List file  : ", argv$dot_markers, "\n")
 
-    options(future.globals.maxSize = MAXSIZE_LIMIT)
+    options(future.globals.maxSize = g_maxsize_limit)
     future::plan("multiprocess", workers = WORKERS_LIMIT)
 
     ambig_function <- if (as.numeric(argv$ambig_algorithm) == 1) {
@@ -721,6 +727,8 @@ build_cust_wflow_argparser <- function() {
               "Generate marker dot plots for each list of markers in mfile.",
               "Each line in mfile is location for a list of markers", sep = ""),
              short = "-d", type = "character", default = NA)
+    p <- argparser::add_argument(p, "--workers", help = "No. of workers",
+            short = "-w", type = "integer", default = 1)
     p
 }
 
@@ -757,7 +765,8 @@ print_cust_wflow_args <- function(argv) {
         "Load Objects from file : ", argv$load, "\n",
         "Clustering Algorithm   : ", argv$clust_algorithm, "\n",
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
-        "Dot Markers List file  : ", argv$dot_markers, "\n")
+        "Dot Markers List file  : ", argv$dot_markers, "\n",
+        "No. Workers            : ", argv$workers, "\n")
 
 }
 
@@ -787,8 +796,10 @@ run_custom_integ_workflow <- function(in_args=NULL) {
         NA
     }
 
-    # options(future.globals.maxSize = MAXSIZE_LIMIT)
-    # future::plan("multiprocess", workers = WORKERS_LIMIT)
+    if (argv$workers > 1) {
+       options(future.globals.maxSize = g_maxsize_limit)
+       future::plan("multiprocess", workers = argv$workers)
+    }
 
     if (!is.na(workflow_function)) {
         workflow_function(argv$root_dir, argv$data_file_csv,
@@ -801,7 +812,7 @@ run_custom_integ_workflow <- function(in_args=NULL) {
 }
 
 #'@export
-emit_seurat_clusters <- function(in_args=NULL){
+emit_seurat_clusters <- function(in_args=NULL) {
     # Create a parser
     cmd_desc <- paste("Write Cluster table from Seurat Object File")
     p <- argparser::arg_parser(cmd_desc)
@@ -820,27 +831,27 @@ emit_seurat_clusters <- function(in_args=NULL){
     # Parse the command line arguments
     argv <- argparser::parse_args(p, in_args)
     #
-    load(argv$integ_seurat_obj_file)                                         
-    write.table(integrated_sobject@active.ident, argv$clust_file, sep="\t",
-                quote=F, col.names=F)
+    load(argv$integ_seurat_obj_file)
+    write.table(integrated_sobject@active.ident, argv$clust_file, sep = "\t",
+                quote = FALSE, col.names = FALSE)
 }
 
 #'@export
-make_scsa_csv <- function(in_args=NULL){
+make_scsa_csv <- function(in_args=NULL) {
     # Create a parser
     cmd_desc <- paste("Make csv input file SCSA")
     p <- argparser::arg_parser(cmd_desc)
 
     # Add command line arguments
     p <- argparser::add_argument(p, "genes_table",
-             help = "Output : genes tsv file (one of files from 10X data)", 
-             type = "character")
+           help = "Input : list of genes file(genes.tsv file from 10X data)",
+           type = "character")
     p <- argparser::add_argument(p, "in_file",
-             help = "Input : UMAP TSV File generated from all markers", 
-             type = "character")
+           help = "Input : TSV File generated from FindAllMarkers",
+           type = "character")
     p <- argparser::add_argument(p, "out_file",
-             help = "Output : UMAP csv File generated from SCSA py", 
-             type = "character")
+           help = "Output : UMAP csv File generated from SCSA py",
+           type = "character")
 
     in_args <- if (is.null(in_args)) {
         commandArgs(trailingOnly = TRUE)
@@ -849,13 +860,34 @@ make_scsa_csv <- function(in_args=NULL){
     }
     # Parse the command line arguments
     argv <- argparser::parse_args(p, in_args)
-    dfx2 = read.table(argv$genes_table, sep="\t", stringsAsFactors=F)
-    colnames(dfx2) = c("gene_id", "gene")
-    dfx = read.table(argv$in_file,sep="\t", header=T, stringsAsFactors=F)
-    colnames(dfx) = c("p_val","avg_logFC","pct.1","pct.2","p_val_adj",
-                      "cluster", "gene_id")
-    dfx3 = merge(dfx, dfx2)
-    dfx3 = dfx3[, c("p_val","avg_logFC","pct.1","pct.2","p_val_adj",
-                    "cluster", "gene")]
-    write.csv(dfx3, argv$out_file, row.names=F)
+
+    generate_scsa_input(argv$genes_table, argv$in_file, argv$out_file)
+}
+
+#'@export
+parse_scsa_log <- function(in_args=NULL) {
+    # Create a parser
+    cmd_desc <- paste("Parse SCSA output file")
+    p <- argparser::arg_parser(cmd_desc)
+
+    # Add command line arguments
+    p <- argparser::add_argument(p, "log_file",
+           help = "Input : Output from SCSA.py run (written on std output)",
+           type = "character")
+    p <- argparser::add_argument(p, "clust_file",
+           help = "Input : Cluster file (eg. O/P from emit_seurat_clusters ) ",
+           type = "character")
+    p <- argparser::add_argument(p, "out_file",
+           help = "Output : Data frame of clusters and their SCSA analysis ",
+           type = "character")
+
+    in_args <- if (is.null(in_args)) {
+        commandArgs(trailingOnly = TRUE)
+    } else {
+        in_args
+    }
+    # Parse the command line arguments
+    argv <- argparser::parse_args(p, in_args)
+
+    scsa_auto_clusters(argv$log_file, argv$clust_file, argv$out_file)
 }
