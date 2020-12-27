@@ -102,7 +102,7 @@ combat_integrate <- function(root_dir, data_file, out_dir, qc_option,
 
     if (save_option) {
         save(clst, integrated_sobject, file = paste(out_dir, "/",
-            "COMBAT-processing-", save_suffix, ".Rdata", sep = ""))
+            "COMBAT", save_suffix, ".Rdata", sep = ""))
     }
 
     integrated_sobject

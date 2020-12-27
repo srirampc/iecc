@@ -134,7 +134,7 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_option,
 
     if (save_option) {
         save(integrated_sobject, harmony_embeddings, file = paste(out_dir, "/",
-            "Harmony-processing-", save_suffix, ".Rdata", sep = ""))
+            "Harmony", save_suffix, ".Rdata", sep = ""))
     }
     integrated_sobject
 }
@@ -224,7 +224,7 @@ harmony_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
                    inc_list_file, exec_list_file, clust_algorithm,
                    robject_file, gen_markers, dot_markers_file){
 
-    clust_suffix <- paste("-xc", clust_algorithm, sep = "")
+    clust_suffix <- paste("-custom-c", clust_algorithm, sep = "")
     integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
         load(robject_file)
@@ -251,7 +251,7 @@ harmony_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
     } else {
         NA
     }
-    clust_suffix <- "Custom"
+    clust_suffix <- "custom"
     harmony_find_markers(integrated_sobject, out_dir, vis_option, img_option,
                       test_option, clust_suffix,
                       all_markers_file, dot_markers_file)

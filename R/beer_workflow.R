@@ -81,7 +81,7 @@ beer_integrate <- function(root_dir, data_file, out_dir, qc_option, vis_option,
                     athaliana_mlist[[i]]
                 }
             })
-        thaliana_mlist <- tmp_mat_list
+        athaliana_mlist <- tmp_mat_list
     }
     clst <- combined_expr_matrix(athaliana_mlist, short_names)
     athaliana_combmat <- clst[[1]]
@@ -104,7 +104,7 @@ beer_integrate <- function(root_dir, data_file, out_dir, qc_option, vis_option,
 
     if (save_option) {
         save(clst, beer_obj, integrated_sobject, file = paste(out_dir, "/",
-            "BEER-processing-", save_suffix, ".Rdata", sep = ""))
+            "BEER", save_suffix, ".Rdata", sep = ""))
     }
     integrated_sobject
 }
@@ -220,7 +220,7 @@ beer_cluster_loop <- function(clst, integrated_sobject, subset_list,
         clst <- list(athaliana_sub_matrix, athaliana_sub_bnames)
         if (save_option) {
             save(clst, beer_obj, integrated_sobject, file = paste(out_dir,
-                "/", "BEER-processing-", save_prefix, nround, ".Rdata",
+                "/", "BEER", save_prefix, nround, ".Rdata",
                 sep = ""))
         }
 
@@ -314,9 +314,9 @@ beer_cluster_recurse <- function(rdata_file, data_file_csv, known_mg_file,
 beer_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
                     qc_option, vis_option, img_option, test_option, save_option,
                     inc_list_file, exec_list_file, clust_algorithm,
-                    robject_file, gen_markers, dot_markers_file){
+                    robject_file, gen_markers, dot_markers_file) {
 
-    clust_suffix <- paste("-xc", clust_algorithm, sep = "")
+    clust_suffix <- paste("-custom-c", clust_algorithm, sep = "")
     integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
         load(robject_file)
@@ -343,7 +343,7 @@ beer_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
     } else {
         NA
     }
-    clust_suffix <- "Custom"
+    clust_suffix <- "custom"
     beer_find_markers(integrated_sobject, out_dir, vis_option, img_option,
                       test_option, clust_suffix,
                       all_markers_file, dot_markers_file)
