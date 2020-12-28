@@ -187,22 +187,22 @@ harmony_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
                    stringsAsFactors = FALSE)$V1
     }
 
-    clust_suffix <- paste("-c", clust_algorithm, sep = "")
-    cat("C", clust_algorithm, clust_suffix)
+    save_suffix <- paste("-", qc_option, "-c", clust_algorithm, sep = "")
+    cat("C", clust_algorithm, save_suffix)
     integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
         load(robject_file)
         integrated_sobject
     } else {
         harmony_integrate(root_dir, data_file, out_dir, qc_option, vis_option,
-                      img_option, save_option, clust_suffix,
+                      img_option, save_option, save_suffix,
                       inc_list_file, exec_list_file, clust_algorithm,
                       subset_list)
     }
     print(integrated_sobject@reductions)
 
     all_markers_file <- if (gen_markers) {
-        paste(out_dir, paste(vis_option, "-harmony-markers", clust_suffix,
+        paste(out_dir, paste(vis_option, "-harmony-markers", save_suffix,
                              ".tsv", sep = ""),
               sep = "/")
     } else {
@@ -210,8 +210,8 @@ harmony_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
     }
 
     harmony_find_markers(integrated_sobject, out_dir, vis_option, img_option,
-        test_option, clust_suffix,
-        all_markers_file, dot_markers_file)
+                         test_option, save_suffix,
+                         all_markers_file, dot_markers_file)
 
     integrated_sobject
 
@@ -224,14 +224,15 @@ harmony_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
                    inc_list_file, exec_list_file, clust_algorithm,
                    robject_file, gen_markers, dot_markers_file){
 
-    clust_suffix <- paste("-custom-c", clust_algorithm, sep = "")
+    save_suffix <- paste("-custom-", qc_option, "-c", clust_algorithm,
+                          sep = "")
     integrated_sobject <- if (!is.na(robject_file)) {
         cat("Loading object file ", robject_file, "...\n")
         load(robject_file)
         integrated_sobject
     } else {
         harmony_integrate(root_dir, data_file, out_dir, qc_option, "none",
-                       img_option, save_option, clust_suffix,
+                       img_option, save_option, save_suffix,
                        inc_list_file, exec_list_file, clust_algorithm)
     }
     out_suffix <- ""
@@ -251,9 +252,8 @@ harmony_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
     } else {
         NA
     }
-    clust_suffix <- "custom"
     harmony_find_markers(integrated_sobject, out_dir, vis_option, img_option,
-                      test_option, clust_suffix,
+                      test_option, save_suffix,
                       all_markers_file, dot_markers_file)
 
     integrated_sobject
