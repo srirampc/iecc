@@ -5,13 +5,13 @@ read_cluster_data <- function(en_files) {
         colnames(df) <- c("Cell", "Cluster")
         rownames(df) <- as.character(df[, "Cell"])
         cat("RD ", fx, nrow(df), "\n")
-        print(head(df))
+        # print(head(df))
         df
     })
     frow_names <- df_lst[[1]][, "Cell"]
     lapply(df_lst, function(dfx) {
         rdfx <- dfx[frow_names, ]
-        print(head(rdfx))
+        # print(head(rdfx))
         cat("RD 2: ", nrow(rdfx), "\n")
         rdfx
     })

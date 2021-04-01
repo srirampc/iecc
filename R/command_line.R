@@ -684,7 +684,7 @@ build_cust_wflow_argparser <- function() {
     p <- argparser::add_argument(p, "out_dir",
              help = "Output directory", type = "character")
     p <- argparser::add_argument(p, "clust_file",
-             help = "Subset ",
+             help = "Clustering file ",
              type = "character")
     integ_help <- paste("Integratation method: one of ", "beer", "harmony",
                         "seurat")
@@ -729,6 +729,9 @@ build_cust_wflow_argparser <- function() {
              short = "-d", type = "character", default = NA)
     p <- argparser::add_argument(p, "--workers", help = "No. of workers",
             short = "-w", type = "integer", default = 1)
+    p <- argparser::add_argument(p, "--subset_list_file",
+            help = "List of cells to be subsetted",
+            short = "-u", default = NA)
     p
 }
 
@@ -766,6 +769,7 @@ print_cust_wflow_args <- function(argv) {
         "Clustering Algorithm   : ", argv$clust_algorithm, "\n",
         "Generate Markers Flag  : ", argv$gen_markers, "\n",
         "Dot Markers List file  : ", argv$dot_markers, "\n",
+        "Subset List File       : ", argv$subset_list_file, "\n",
         "No. Workers            : ", argv$workers, "\n")
 
 }

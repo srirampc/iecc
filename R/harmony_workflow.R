@@ -222,7 +222,16 @@ harmony_cluster <- function(root_dir, data_file, out_dir, qc_option, vis_option,
 harmony_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
                    qc_option, vis_option, img_option, test_option, save_option,
                    inc_list_file, exec_list_file, clust_algorithm,
-                   robject_file, gen_markers, dot_markers_file){
+                   robject_file, gen_markers, dot_markers_file,
+                   subset_list_file=NA) {
+
+    subset_list <- if (is.na(subset_list_file)) {
+        NULL
+    } else {
+        read.table(subset_list_file, header = FALSE,
+                   stringsAsFactors = FALSE)$V1
+    }
+
 
     save_suffix <- paste("-custom-", qc_option, "-c", clust_algorithm,
                           sep = "")
@@ -233,7 +242,8 @@ harmony_custom_cluster <- function(root_dir, data_file, out_dir, cluster_file,
     } else {
         harmony_integrate(root_dir, data_file, out_dir, qc_option, "none",
                        img_option, save_option, save_suffix,
-                       inc_list_file, exec_list_file, clust_algorithm)
+                       inc_list_file, exec_list_file, clust_algorithm,
+                       subset_list)
     }
     out_suffix <- ""
     clust_df <- read.table(cluster_file, header = FALSE,
