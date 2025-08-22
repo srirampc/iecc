@@ -55,6 +55,8 @@ beer_integrate <- function(root_dir, data_file, out_dir, qc_option, vis_option,
     short_names <- data_df[, "short.names"]
     project_names <- data_df[, "project.names"]
 
+    load_start = Sys.time()
+    cat("Start loading objects...", format(load_start, "%a %b %d %X %Y"), "\n")
     athaliana_mlist <- if (!is.na(qc_option)) {
         qcload_10x_matrices_union(root_dir, expt_dir_paths, project_names,
                                   qc_normalize_matrix, inc_list_file,
@@ -86,10 +88,25 @@ beer_integrate <- function(root_dir, data_file, out_dir, qc_option, vis_option,
     clst <- combined_expr_matrix(athaliana_mlist, short_names)
     athaliana_combmat <- clst[[1]]
     athaliana_batch_names <- clst[[2]]
+    load_end = Sys.time()
+    cat("...End Loading Objects", format(load_end, "%a %b %d %X %Y"), "\n")
+
+    integ_start = Sys.time()
+    cat("Start Integ. objects...", format(integ_start, "%a %b %d %X %Y"), "\n")
     beer_obj <- BEER::BEER(athaliana_combmat, athaliana_batch_names)
     integrated_sobject <- beer_obj$seurat
     integrated_sobject@meta.data["dataset"] <- athaliana_batch_names
+    integ_end = Sys.time()
+    cat("...End Integrating Objects", format(integ_end, "%a %b %d %X %Y"), "\n")
 
+    pca_start = Sys.time()
+    cat("Start Scale & Run PCA...", format(pca_start, "%a %b %d %X %Y"), "\n")
+
+    pca_end = Sys.time()
+    cat("...End Scale&PCA", format(pca_end, "%a %b %d %X %Y"), "\n")
+
+    cluster_start = Sys.time()
+    cat("Start Clustering...", format(cluster_start, "%a %b %d %X %Y"), "\n")
     if (!is.null(clust_algorithm)) {
         if (vis_option == "umap") {
             integrated_sobject <- beer_combined_umap(integrated_sobject,
@@ -101,11 +118,23 @@ beer_integrate <- function(root_dir, data_file, out_dir, qc_option, vis_option,
                img_option, save_suffix)
         }
     }
+    cluster_end = Sys.time()
+    cat("End Clustering...", format(cluster_end, "%a %b %d %X %Y"), "\n")
 
+    save_start = Sys.time()
+    cat("Start Saving...", format(save_start, "%a %b %d %X %Y"), "\n")
     if (save_option) {
         save(clst, beer_obj, integrated_sobject, file = paste(out_dir, "/",
             "BEER", save_suffix, ".Rdata", sep = ""))
     }
+    save_end = Sys.time()
+    cat("...End Saving", format(save_end, "%a %b %d %X %Y"), "\n")
+
+    cat("Run time", difftime(load_end, load_start, units="secs"),
+                    difftime(integ_end,  integ_start, units="secs"),
+                    difftime(pca_end, pca_start, units="secs"),
+                    difftime(cluster_end, cluster_start, units="secs"),
+                    difftime(save_end, save_start, units="secs"), "\n")
     integrated_sobject
 }
 

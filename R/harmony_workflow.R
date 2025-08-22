@@ -62,6 +62,8 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_option,
     short_names <- data_df[, "short.names"]
     project_names <- data_df[, "project.names"]
 
+    load_start = Sys.time()
+    cat("Start loading objects...", format(load_start, "%a %b %d %X %Y"), "\n")
     expr_mat_list <- if (!is.na(qc_option)) {
          qcload_10x_matrices_union(root_dir, expt_dir_paths, project_names,
                         qc_normalize_matrix, inc_list_file, exec_list_file,
@@ -94,26 +96,42 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_option,
     integrated_sobject <- combined_seurat_object(expr_mat_list,
                                                   short_names,
                                                   dim_name = dim_name)
-    if (!is.na(vis_option)) {
-        if (vis_option == "umap") {
-            harmony_combined_umap(integrated_sobject, out_dir,
-                                  "pca", 1:20, clust_algorithm,
-                                  img_option, save_suffix)
-        } else if (vis_option == "tsne") {
-            harmony_combined_tsne(integrated_sobject, out_dir,
-                                  "pca", 1:20, clust_algorithm,
-                                  img_option, save_suffix)
-        }
-        #
-        seurat_dim_violin_plot(integrated_sobject, "pca", "PC_1", "dataset",
-                    paste(out_dir, paste("violin-pca-grouped",
-                        save_suffix, ".", img_option, sep = ""), sep = "/"))
-    }
+    # Comment 
+    # if (!is.na(vis_option)) {
+    #    if (vis_option == "umap") {
+    #        harmony_combined_umap(integrated_sobject, out_dir,
+    #                              "pca", 1:20, clust_algorithm,
+    #                              img_option, save_suffix)
+    #    } else if (vis_option == "tsne") {
+    #        harmony_combined_tsne(integrated_sobject, out_dir,
+    #                              "pca", 1:20, clust_algorithm,
+    #                              img_option, save_suffix)
+    #    }
+    #    #
+    #    seurat_dim_violin_plot(integrated_sobject, "pca", "PC_1", "dataset",
+    #                paste(out_dir, paste("violin-pca-grouped",
+    #                    save_suffix, ".", img_option, sep = ""), sep = "/"))
+    #}
+    load_end = Sys.time()
+    cat("...End Loading Objects", format(load_end, "%a %b %d %X %Y"), "\n")
+
+    integ_start = Sys.time()
+    cat("Start Integ. objects...", format(integ_start, "%a %b %d %X %Y"), "\n")
 
     integrated_sobject <- integrated_sobject %>%
                              harmony::RunHarmony(dim_name)
     harmony_embeddings <- Seurat::Embeddings(integrated_sobject, "harmony")
+    integ_end = Sys.time()
+    cat("...End Integrating Objects", format(integ_end, "%a %b %d %X %Y"), "\n")
 
+    pca_start = Sys.time()
+    cat("Start Scale & Run PCA...", format(pca_start, "%a %b %d %X %Y"), "\n")
+
+    pca_end = Sys.time()
+    cat("...End Scale&PCA", format(pca_end, "%a %b %d %X %Y"), "\n")
+
+    cluster_start = Sys.time()
+    cat("Start Clustering...", format(cluster_start, "%a %b %d %X %Y"), "\n")
     if (!is.na(vis_option)) {
         seurat_dim_violin_plot(integrated_sobject, "harmony",
             "harmony_1", "dataset",
@@ -131,11 +149,24 @@ harmony_integrate <- function(root_dir, data_file, out_dir, qc_option,
             integrated_sobject
         }
     }
+    cluster_end = Sys.time()
+    cat("End Clustering...", format(cluster_end, "%a %b %d %X %Y"), "\n")
+
+    save_start = Sys.time()
+    cat("Start Saving...", format(save_start, "%a %b %d %X %Y"), "\n")
 
     if (save_option) {
         save(integrated_sobject, harmony_embeddings, file = paste(out_dir, "/",
             "Harmony", save_suffix, ".Rdata", sep = ""))
     }
+    save_end = Sys.time()
+    cat("...End Saving", format(save_end, "%a %b %d %X %Y"), "\n")
+
+    cat("Run time", difftime(load_end, load_start, units="secs"),
+                    difftime(integ_end,  integ_start, units="secs"),
+                    difftime(pca_end, pca_start, units="secs"),
+                    difftime(cluster_end, cluster_start, units="secs"),
+                    difftime(save_end, save_start, units="secs"), "\n")
     integrated_sobject
 }
 

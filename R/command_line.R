@@ -124,7 +124,7 @@ validate_workflow_args <- function(p, argv) {
         print("Invalid integ/image/visualization/qc option.")
         print(p)
         stop(paste("Invalid integ/image/visualization/qc option : ",
-                   argv$integ, "/", argv$img, "/", arg$vis, "/", argv$qc,
+                   argv$integ, "/", argv$img, "/", argv$vis, "/", argv$qc,
                    sep = ""))
     }
 }
@@ -653,6 +653,8 @@ run_consensus_cluster <- function(in_args=NULL) {
     p <- argparser::add_argument(p, "--write_matrix [out_file]",
              help = "Output File to write the consensus matrix",
              short = "-w", type = "character", default = NA)
+    p <- argparser::add_argument(p, "--k_param", short="-k",
+             help = "K parameters", type = "integer", default=NULL)
 
     # Parse the command line arguments
     in_args <- if (is.null(in_args)) {
@@ -661,11 +663,19 @@ run_consensus_cluster <- function(in_args=NULL) {
       in_args
     }
     argv <- argparser::parse_args(p, in_args)
+
+    cat("",
+        "Output file           : ", argv$output_file, "\n",
+        "Input file list       : ", argv$input_file_list, "\n",
+        "Save Flag             : ", argv$save, "\n",
+        "Parameter K           : ", argv$k_param, "\n")
+
+
     df <- read.table(argv$input_file_list, stringsAsFactors = FALSE,
                      header = FALSE)
     file_names <- df[, 1]
     cspa_consensus_ensembles(file_names, argv$output_file,
-                             argv$save, argv$write_matrix)
+                             argv$save, argv$write_matrix, argv$k_param)
 }
 
 
@@ -836,7 +846,12 @@ emit_seurat_clusters <- function(in_args=NULL) {
     argv <- argparser::parse_args(p, in_args)
     #
     load(argv$integ_seurat_obj_file)
-    write.table(integrated_sobject@active.ident, argv$clust_file, sep = "\t",
+    tdf = integrated_sobject@active.ident
+    ctx = table(tdf)
+    cat("NCLUSTER", "MAX_CLUSTER", "MIN_CLUSTER", "AVG", "MEDIAN", "CTX", "\n")
+    cat(length(unique(tdf)), max(ctx), min(ctx),
+        mean(ctx), median(ctx), paste(ctx, collapse=","), "\n")
+    write.table(tdf, argv$clust_file, sep = "\t",
                 quote = FALSE, col.names = FALSE)
 }
 

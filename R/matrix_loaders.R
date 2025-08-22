@@ -10,7 +10,7 @@ du_lapply <- function(x, fun, ...) {
 
 load_10x_matrices <- function(base_dir, dir_paths, data_names) {
     mat10x_list <- du_lapply(seq_len(length(dir_paths)), function(i) {
-        mtx <- Seurat::Read10X(paste(base_dir, dir_paths[i], sep = ""))
+        mtx <- Seurat::Read10X(paste(base_dir, dir_paths[i], sep = "/"))
         colnames(mtx) <- stringr::str_c(data_names[i], colnames(mtx), sep = "-")
         mtx
     })
@@ -34,7 +34,7 @@ load_10x_matrices <- function(base_dir, dir_paths, data_names) {
 
 load_10x_matrices_union <- function(base_dir, dir_paths, data_names) {
     mat10x_list <- du_lapply(seq_len(length(dir_paths)), function(i) {
-        mtx <- Seurat::Read10X(paste(base_dir, dir_paths[i], sep = ""))
+        mtx <- Seurat::Read10X(paste(base_dir, dir_paths[i], sep = "/"))
         colnames(mtx) <- stringr::str_c(data_names[i], colnames(mtx), sep = "-")
         mtx
     })
